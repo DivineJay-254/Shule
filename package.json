@@ -1,0 +1,11 @@
+{
+  "name": "shule-platform",
+  "private": true,
+  "workspaces": ["apps/web", "packages/shared"],
+  "scripts": {
+    "dev": "npm run dev --workspace @shule/web",
+    "build": "npm run build --workspace @shule/web",
+    "lint": "npm run lint --workspace @shule/web",
+    "typecheck": "npm run typecheck --workspace @shule/web"
+  }
+}

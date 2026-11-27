@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Shule",
+    "slug": "shule",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": {"backgroundColor": "#f5f7f4"},
+    "ios": {"supportsTablet": true},
+    "android": {"package": "org.shule.learning"}
+  }
+}
