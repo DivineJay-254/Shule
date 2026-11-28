@@ -1,4 +1,4 @@
-# Shule — learning without boundaries
+# Shule learning without boundaries
 
 A full-stack starter implementation for Shule, designed around the product requirements:
 - CBC and 8-4-4 / KCSE pathways
@@ -71,3 +71,4 @@ Create accounts using the sign-up form. The initial schema gives new users the `
 7. Complete safeguarding, privacy, accessibility, load, backup and security reviews before pilot.
 
 See `docs/BUILD_STATUS.md` and `docs/PRODUCT_MAP.md`.
+NB: My team mate didn't register during the registration and her name is Fardose Daud and we came together to build Shule through lived experiences.
