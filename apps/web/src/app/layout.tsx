@@ -1,22 +1,52 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { DM_Sans, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import OfflineRegister from "./offline-register";
+import { ShuleStoreProvider } from "@/lib/shule-store";
+import AppHeader from "@/components/AppHeader";
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-jakarta",
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-dm-sans",
+});
+
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
+  variable: "--font-jetbrains",
+});
 
 export const metadata: Metadata = {
   title: "Shule — Learning without boundaries",
-  description: "A learning ecosystem for lessons, practice and virtual science labs."
+  description:
+    "The whole school, in one phone. 93 virtual experiments, offline AI tutor, instant quizzes, and teacher-parent sync.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><OfflineRegister/><div className="shell">
-    <header className="topbar">
-      <Link href="/" className="brand">shule<small>LEARNING WITHOUT BOUNDARIES</small></Link>
-      <nav className="nav">
-        <Link href="/learn">Learn</Link><Link href="/labs">Labs</Link><Link href="/tutor">AI Tutor</Link><Link href="/teacher">Teacher</Link>
-      </nav>
-    </header>
-    {children}
-    <footer className="footer">Shule · Learn, practise, discover. Virtual experiments are simulations and complement—not replace—physical practical work.</footer>
-  </div></body></html>;
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html
+      lang="en"
+      className={`${jakarta.variable} ${dmSans.variable} ${jetbrains.variable}`}
+      suppressHydrationWarning
+    >
+      <body>
+        <OfflineRegister />
+        <ShuleStoreProvider>
+          <div className="shell">
+            <AppHeader />
+            {children}
+          </div>
+        </ShuleStoreProvider>
+      </body>
+    </html>
+  );
 }

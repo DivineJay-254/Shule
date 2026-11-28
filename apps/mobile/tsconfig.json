@@ -1,1 +1,9 @@
-{"extends":"expo/tsconfig.base","compilerOptions":{"strict":true}}
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@shule/shared": ["../../packages/shared/src/index.ts"]
+    }
+  }
+}
