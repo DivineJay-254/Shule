@@ -1,13 +1,13 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   EXPERIMENTS_CATALOG,
   getExperimentById,
   KCSE_PAST_PRACTICALS,
   KCSE_SKILL_LABELS,
+  translateSubjectName,
   type Curriculum,
   type ExperimentDiscipline,
   type KcsePaperCode,
@@ -30,20 +30,23 @@ import {
 
 type LabsTab = "catalog" | "kcse" | "leaderboard" | "reports";
 
-function LabsPageContent() {
-  const searchParams = useSearchParams();
-  const initialExpParam = searchParams.get("exp");
-  const initialKcseParam = searchParams.get("kcse");
-  const initialTabParam = searchParams.get("tab");
-
-  const { activeAccount, isOnline, lowDataMode, assignments, leaderboard, syncOfflineQueue } =
+export default function LabsPage() {
+  const { activeAccount, isOnline, lowDataMode, language, t, assignments, leaderboard, syncOfflineQueue } =
     useShuleStore();
 
-  const [selectedExpId, setSelectedExpId] = useState<string | null>(initialExpParam);
-  const [selectedKcseId, setSelectedKcseId] = useState<string | null>(initialKcseParam);
-  const [activeTab, setActiveTab] = useState<LabsTab>(
-    initialTabParam === "kcse" ? "kcse" : "catalog"
-  );
+  const [selectedExpId, setSelectedExpId] = useState<string | null>(null);
+  const [selectedKcseId, setSelectedKcseId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<LabsTab>("catalog");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const expParam = params.get("exp");
+    const kcseParam = params.get("kcse");
+    const tabParam = params.get("tab");
+    if (expParam) setSelectedExpId(expParam);
+    if (kcseParam) setSelectedKcseId(kcseParam);
+    if (tabParam === "kcse") setActiveTab("kcse");
+  }, []);
   const [discipline, setDiscipline] = useState<"All" | ExperimentDiscipline>("All");
   const [curriculum, setCurriculum] = useState<"All" | Curriculum>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -99,6 +102,10 @@ function LabsPageContent() {
           onBackToCatalog={() => {
             setSelectedExpId(null);
             setSelectedKcseId(null);
+            if (typeof window !== "undefined" && window.location.search) {
+              window.history.replaceState(null, "", "/labs");
+              window.dispatchEvent(new PopStateEvent("popstate"));
+            }
           }}
         />
       </main>
@@ -126,18 +133,18 @@ function LabsPageContent() {
       >
         <div>
           <div className="meta-line" style={{ marginBottom: 6 }}>
-            <span>Virtual lab library</span>
+            <span>{t.virtualLabLibrary}</span>
             <span>·</span>
-            <span className="mono">{EXPERIMENTS_CATALOG.length} practicals</span>
+            <span className="mono">{EXPERIMENTS_CATALOG.length}</span>
             <span>·</span>
             <span>
-              {activeAccount.displayName} ({activeAccount.completedExperimentIds.length} completed ·{" "}
+              {activeAccount.displayName} ({activeAccount.completedExperimentIds.length} ·{" "}
               <span className="mono">{activeAccount.xp} XP</span>)
             </span>
           </div>
-          <h1>93 virtual experiments.</h1>
+          <h1>{t.experimentsHeadline}</h1>
           <p className="muted" style={{ margin: "6px 0 0", maxWidth: 640 }}>
-            Every piece of kit included. Drag, pour, heat, and record multi-trial readings mapped to Kenyan KICD CBC &amp; KNEC KCSE Paper 3.
+            {t.experimentsSub}
           </p>
         </div>
 
@@ -147,28 +154,28 @@ function LabsPageContent() {
             className={activeTab === "catalog" ? "active" : ""}
             onClick={() => setActiveTab("catalog")}
           >
-            93 Labs
+            {t.tab93Labs}
           </button>
           <button
             type="button"
             className={activeTab === "kcse" ? "active" : ""}
             onClick={() => setActiveTab("kcse")}
           >
-            KCSE Paper 3
+            {t.tabKcsePaper3}
           </button>
           <button
             type="button"
             className={activeTab === "leaderboard" ? "active" : ""}
             onClick={() => setActiveTab("leaderboard")}
           >
-            Leaderboard
+            {t.tabLeaderboard}
           </button>
           <button
             type="button"
             className={activeTab === "reports" ? "active" : ""}
             onClick={() => setActiveTab("reports")}
           >
-            Lab Log ({activeAccount.reports.length})
+            {t.tabLabLog} ({activeAccount.reports.length})
           </button>
         </div>
       </div>
@@ -188,16 +195,16 @@ function LabsPageContent() {
       >
         <div className="meta-line">
           <span className={isOnline ? "status-nominal" : "status-warning"}>
-            {isOnline ? "● Online" : "✖ Offline mode (reports saved locally)"}
+            {isOnline ? t.onlineLabel : t.offlineModeLabel}
           </span>
           <span>·</span>
           <span>
-            Offline queue: <strong className="mono">{activeAccount.offlineQueue.length}</strong> pending
+            <strong className="mono">{activeAccount.offlineQueue.length}</strong>
           </span>
           {lowDataMode && (
             <>
               <span>·</span>
-              <span>Low-data active</span>
+              <span>{t.lowDataOn}</span>
             </>
           )}
         </div>
@@ -214,7 +221,7 @@ function LabsPageContent() {
             onClick={handleFlushQueue}
           >
             <RefreshCw size={14} />
-            <span>Sync now</span>
+            <span>{t.syncNow}</span>
           </button>
         </div>
         {activeAccount.offlineQueue.length > 0 && (
@@ -257,10 +264,10 @@ function LabsPageContent() {
               </div>
               <div style={{ padding: "0 4px 2px" }}>
                 <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--ink)" }}>
-                  Food tests
+                  {t.foodTests}
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: 2 }}>
-                  Biology · practical
+                  {t.bioPractical}
                 </div>
               </div>
             </button>
@@ -294,10 +301,10 @@ function LabsPageContent() {
               </div>
               <div style={{ padding: "0 4px 2px" }}>
                 <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--ink)" }}>
-                  Magnetic materials
+                  {t.magneticMaterials}
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: 2 }}>
-                  Physics · practical
+                  {t.physPractical}
                 </div>
               </div>
             </button>
@@ -385,7 +392,7 @@ function LabsPageContent() {
                     className={discipline === d ? "active" : ""}
                     onClick={() => setDiscipline(d)}
                   >
-                    {d}
+                    {d === "All" ? d : translateSubjectName(d, language)}
                   </button>
                 ))}
               </div>
@@ -752,10 +759,10 @@ function LabsPageContent() {
                         {rep.experimentCode}
                       </span>
                       <span>·</span>
-                      <span>{rep.discipline}</span>
+                      <span>{translateSubjectName(rep.discipline, language)}</span>
                       <span>·</span>
                       <span className={rep.synced ? "status-nominal" : "status-warning"}>
-                        {rep.synced ? "● Synced" : "▲ Queued offline"}
+                        {rep.synced ? t.syncedBadge : t.queuedBadge}
                       </span>
                     </div>
                     <h3 style={{ marginTop: 4 }}>{rep.experimentTitle}</h3>
@@ -806,19 +813,5 @@ function LabsPageContent() {
         </div>
       )}
     </main>
-  );
-}
-
-export default function LabsPage() {
-  return (
-    <Suspense
-      fallback={
-        <main className="container">
-          <p className="muted">Loading laboratory...</p>
-        </main>
-      }
-    >
-      <LabsPageContent />
-    </Suspense>
   );
 }

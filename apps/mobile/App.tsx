@@ -29,6 +29,7 @@ import {
   getExperimentById,
   getPrimaryReading,
   getSecondaryReading,
+  getShuleTranslations,
   INITIAL_FLASHCARDS,
   INITIAL_MISTAKE_BANK,
   KCSE_PAPER_SUBJECTS,
@@ -38,8 +39,10 @@ import {
   MAGNET_TRAY_OBJECTS,
   resetGlasswareForNextTrial,
   SEED_ASSIGNMENTS,
+  SHULE_LANGUAGES,
   stepLabSimulation,
   TEACHER_QUIZ_SEED,
+  translateSubjectName,
   type ExperimentDiscipline,
   type ExperimentSpec,
   type FlashcardItem,
@@ -49,6 +52,7 @@ import {
   type LabBenchState,
   type MistakeItem,
   type OfflineQueueItem,
+  type ShuleLanguage,
   type TrialRecord,
   type UserAccount,
 } from "../../packages/shared/src";
@@ -140,12 +144,95 @@ export default function App() {
   const [tutorInput, setTutorInput] = useState<string>("");
   const [tutorMessages, setTutorMessages] = useState<TutorMessage[]>([]);
 
-  // Offline & account controls
+  // Offline, language & account controls
   const [online, setOnline] = useState<boolean>(true);
   const [lowDataMode, setLowDataMode] = useState<boolean>(false);
+  const [language, setLanguage] = useState<ShuleLanguage>("en");
+  const [langPickerOpen, setLangPickerOpen] = useState<boolean>(false);
   const [newStudentName, setNewStudentName] = useState<string>("");
   const [profileSubView, setProfileSubView] = useState<"account" | "parent" | "teacher">("account");
   const [teacherQuizSent, setTeacherQuizSent] = useState<boolean>(true);
+
+  const t = useMemo(() => getShuleTranslations(language), [language]);
+  const rtlStyle = language === "ar" ? ({ writingDirection: "rtl" as const } as const) : undefined;
+  const activeLanguageConfig = useMemo(
+    () => SHULE_LANGUAGES.find((l) => l.code === language) ?? SHULE_LANGUAGES[0],
+    [language]
+  );
+
+  function renderLanguageDropdown(opts?: { compact?: boolean; light?: boolean; fullWidth?: boolean }) {
+    const compact = Boolean(opts?.compact);
+    const light = Boolean(opts?.light);
+    const fullWidth = Boolean(opts?.fullWidth);
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.languageTitle}
+        onPress={() => setLangPickerOpen(true)}
+        style={[
+          s.langDropdownBtn,
+          compact && s.langDropdownBtnCompact,
+          light && s.langDropdownBtnLight,
+          fullWidth && { width: "100%", justifyContent: "space-between" },
+        ]}
+      >
+        <Text
+          style={[
+            s.langDropdownText,
+            light && { color: "#ffffff" },
+          ]}
+          numberOfLines={1}
+        >
+          🌐 {compact ? activeLanguageConfig.code.toUpperCase() : `${activeLanguageConfig.nativeName} (${activeLanguageConfig.name})`}
+        </Text>
+        <Text style={[s.langDropdownChevron, light && { color: "#ffffff" }]}>▾</Text>
+      </Pressable>
+    );
+  }
+
+  function renderLanguageModal() {
+    return (
+      <Modal
+        visible={langPickerOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLangPickerOpen(false)}
+      >
+        <Pressable style={s.modalBackdrop} onPress={() => setLangPickerOpen(false)}>
+          <View style={s.modalCard}>
+            <View style={s.sectionRow}>
+              <Text style={s.cardTitle}>{t.languageTitle}</Text>
+              <Pressable onPress={() => setLangPickerOpen(false)}>
+                <Text style={{ fontWeight: "800", color: "#136d47" }}>✕</Text>
+              </Pressable>
+            </View>
+            {SHULE_LANGUAGES.map((lang) => {
+              const selected = language === lang.code;
+              return (
+                <Pressable
+                  key={lang.code}
+                  style={[s.optionRow, selected && s.optionRowActive]}
+                  onPress={() => {
+                    setLanguage(lang.code);
+                    setLangPickerOpen(false);
+                  }}
+                >
+                  <View style={s.sectionRow}>
+                    <Text style={{ fontWeight: selected ? "800" : "600", color: "#161e19", fontSize: 14 }}>
+                      {lang.nativeName} ({lang.name})
+                    </Text>
+                    <Text style={{ fontWeight: "800", color: selected ? "#136d47" : "#6b726c", fontSize: 12 }}>
+                      {selected ? "✓" : lang.dir.toUpperCase()}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Pressable>
+      </Modal>
+    );
+  }
 
   const activeAccount = useMemo(
     () => accounts.find((a) => a.id === activeId) ?? accounts[0],
@@ -255,6 +342,7 @@ export default function App() {
       curriculum: activeAccount.curriculum,
       mode: modeToUse,
       paperCode: modeToUse === "kcse_practical" ? paper : undefined,
+      language,
     });
     setTutorMessages((prev) => [
       ...prev,
@@ -472,18 +560,19 @@ export default function App() {
               {selectedExp.title}
             </Text>
             <Text style={s.labBannerSub} numberOfLines={1}>
-              {selectedExp.discipline} · {selectedExp.gradeLabel} · {selectedExp.subStrand}
+              {translateSubjectName(selectedExp.discipline, language)} · {selectedExp.gradeLabel} · {selectedExp.subStrand}
             </Text>
           </View>
+          {renderLanguageDropdown({ compact: true, light: true })}
         </View>
 
         {/* Do it | Conclude | Score Tabs */}
         <View style={s.underlineTabs}>
           {(
             [
-              ["do_it", "Do it"],
-              ["conclude", "Conclude"],
-              ["score", "Score"],
+              ["do_it", t.tabDoIt],
+              ["conclude", t.tabConclude],
+              ["score", t.tabScore],
             ] as Array<[BenchTab, string]>
           ).map(([k, lbl]) => (
             <Pressable
@@ -555,7 +644,7 @@ export default function App() {
 
                   <View style={s.card}>
                     <View style={s.pillIndigo}>
-                      <Text style={{ fontSize: 11, fontWeight: "700", color: "#4338ca" }}>Physics</Text>
+                      <Text style={{ fontSize: 11, fontWeight: "700", color: "#4338ca" }}>{t.physics}</Text>
                     </View>
                     <Text style={s.body}>
                       Tap or drag the magnet over each object on the tray. Magnetic ones jump up and stick to it; the others stay put.
@@ -567,10 +656,10 @@ export default function App() {
                           setBench((p) => applyLabAction(selectedExp, p, { type: "reset_magnet_tray" }))
                         }
                       >
-                        <Text style={s.secondaryBtnText}>Reset the bench</Text>
+                        <Text style={s.secondaryBtnText}>{t.resetBench}</Text>
                       </Pressable>
                       <Pressable style={s.primaryBtn} onPress={handleRecordTrial}>
-                        <Text style={s.primaryBtnText}>Record Trial {activeTrial}</Text>
+                        <Text style={s.primaryBtnText}>{t.recordTrial} {activeTrial}</Text>
                       </Pressable>
                     </View>
                   </View>
@@ -579,7 +668,7 @@ export default function App() {
                 <>
                   <View style={s.card}>
                     <View style={s.pillEmerald}>
-                      <Text style={{ fontSize: 11, fontWeight: "700", color: "#136d47" }}>Test tubes</Text>
+                      <Text style={{ fontSize: 11, fontWeight: "700", color: "#136d47" }}>{t.testTubes}</Text>
                     </View>
                     <View style={s.tubeStage}>
                       <View style={s.tubeOuter}>
@@ -604,7 +693,7 @@ export default function App() {
                   <View style={s.card}>
                     <View style={s.pillLavender}>
                       <Text style={{ fontSize: 11, fontWeight: "700", color: "#6d28d9" }}>
-                        Test the samples
+                        {t.testTheSamples}
                       </Text>
                     </View>
                     <Text style={s.body}>
@@ -660,7 +749,7 @@ export default function App() {
                     </View>
 
                     <Pressable style={[s.primaryBtn, { marginTop: 8 }]} onPress={handleRecordTrial}>
-                      <Text style={s.primaryBtnText}>Record Trial {activeTrial}</Text>
+                      <Text style={s.primaryBtnText}>{t.recordTrial} {activeTrial}</Text>
                     </Pressable>
                   </View>
                 </>
@@ -825,10 +914,10 @@ export default function App() {
 
                     <View style={[s.rowWrap, { marginTop: 10 }]}>
                       <Pressable style={s.primaryBtn} onPress={handleRecordTrial}>
-                        <Text style={s.primaryBtnText}>Record Trial {activeTrial}</Text>
+                        <Text style={s.primaryBtnText}>{t.recordTrial} {activeTrial}</Text>
                       </Pressable>
                       <Pressable style={s.secondaryBtn} onPress={handleResetForNextTrial}>
-                        <Text style={s.secondaryBtnText}>Next trial</Text>
+                        <Text style={s.secondaryBtnText}>{t.resetNextTrial}</Text>
                       </Pressable>
                     </View>
                   </View>
@@ -841,7 +930,7 @@ export default function App() {
             <>
               <View style={s.card}>
                 <View style={s.sectionRow}>
-                  <Text style={s.cardTitle}>Multi-Trial Log &amp; Clean Averages</Text>
+                  <Text style={s.cardTitle}>{t.multiTrialTitle}</Text>
                   <View style={s.rowWrap}>
                     {Array.from({ length: trialCount }, (_, i) => i + 1).map((num) => (
                       <Pressable
@@ -926,7 +1015,7 @@ export default function App() {
               </View>
 
               <View style={s.card}>
-                <Text style={s.cardTitle}>Physical &amp; Safety Diagnostics ({bench.safetyLog.length})</Text>
+                <Text style={s.cardTitle}>{t.safetyDiagnosticsTitle} ({bench.safetyLog.length})</Text>
                 {bench.safetyLog.length === 0 ? (
                   <Text style={s.muted}>No hazards triggered. Residue or overload events appear here.</Text>
                 ) : (
@@ -950,7 +1039,7 @@ export default function App() {
               </View>
 
               <View style={s.card}>
-                <Text style={s.cardTitle}>Observations &amp; SI Units</Text>
+                <Text style={s.cardTitle}>{t.observationsTitle}</Text>
                 <TextInput
                   style={[s.input, { minHeight: 88 }]}
                   multiline
@@ -966,7 +1055,7 @@ export default function App() {
           {benchTab === "score" && (
             <>
               <View style={s.card}>
-                <Text style={s.cardTitle}>Post-Lab Reasoning Check</Text>
+                <Text style={s.cardTitle}>{t.postLabCheckTitle}</Text>
                 {selectedExp.reasoningChecks.map((q, idx) => (
                   <View key={q.id} style={{ marginTop: 10 }}>
                     <Text style={{ fontWeight: "700", marginBottom: 6 }}>
@@ -990,7 +1079,7 @@ export default function App() {
                 ))}
 
                 <Pressable style={[s.primaryBtn, { marginTop: 14 }]} onPress={handleSubmitReport}>
-                  <Text style={s.primaryBtnText}>Submit Practical Report</Text>
+                  <Text style={s.primaryBtnText}>{t.submitReport}</Text>
                 </Pressable>
                 {submittedNotice !== "" && (
                   <Text style={{ marginTop: 8, fontWeight: "700", color: online ? "#136d47" : "#b86b11" }}>
@@ -1001,7 +1090,7 @@ export default function App() {
               </View>
 
               <View style={s.card}>
-                <Text style={s.cardTitle}>KCSE Paper 3 Check ({liveFeedback.overallGrade})</Text>
+                <Text style={s.cardTitle}>{t.kcseCheckTitle} ({liveFeedback.overallGrade})</Text>
                 {(
                   [
                     ["1. Table Consistency", liveFeedback.tableConsistency],
@@ -1057,7 +1146,7 @@ export default function App() {
                     askTutor(liveFeedback.tutorCoachingPrompt, "KCSE Paper 3", "kcse_practical", paper);
                   }}
                 >
-                  <Text style={s.secondaryBtnText}>Coach me on gaps in AI Tutor</Text>
+                  <Text style={s.secondaryBtnText}>{t.coachOnGaps}</Text>
                 </Pressable>
               </View>
             </>
@@ -1074,8 +1163,9 @@ export default function App() {
             setTab("tutor");
           }}
         >
-          <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>💡 Ask</Text>
+          <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>💡 {t.askPill}</Text>
         </Pressable>
+        {renderLanguageModal()}
       </SafeAreaView>
     );
   }
@@ -1101,32 +1191,38 @@ export default function App() {
               }}
             >
               <Text style={{ fontSize: 16, fontWeight: "700", color: "#161e19" }}>
-                {tutorSubject} tutor ▾
+                {tutorSubject === "KCSE Paper 3"
+                  ? t.kcseTutorLabel
+                  : `${translateSubjectName(tutorSubject, language)} ${t.tutorSuffix}`}{" "}
+                ▾
               </Text>
             </Pressable>
-            <Pressable onPress={() => setTutorMessages([])} style={{ padding: 6 }}>
-              <Text style={{ fontSize: 14, color: "#6b726c" }}>Clear</Text>
-            </Pressable>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              {renderLanguageDropdown({ compact: true })}
+              <Pressable onPress={() => setTutorMessages([])} style={{ padding: 6 }}>
+                <Text style={{ fontSize: 14, color: "#6b726c" }}>{t.clear}</Text>
+              </Pressable>
+            </View>
           </View>
 
           <ScrollView contentContainerStyle={s.tutorBody}>
             {tutorMessages.length === 0 ? (
               <View style={{ paddingTop: 28, gap: 12 }}>
-                <Text style={{ fontSize: 24, fontWeight: "800", color: "#161e19" }}>
-                  Good evening, {firstName}.
+                <Text style={[{ fontSize: 24, fontWeight: "800", color: "#161e19" }, rtlStyle]}>
+                  {t.goodEvening}, {firstName}.
                 </Text>
-                <Text style={{ fontSize: 14, color: "#6b726c", marginBottom: 8 }}>
-                  What are we working on in {tutorSubject} today?
+                <Text style={[{ fontSize: 14, color: "#6b726c", marginBottom: 8 }, rtlStyle]}>
+                  {t.tutorWorkingOn} {translateSubjectName(tutorSubject, language)} {t.today}
                 </Text>
 
                 {[
                   {
-                    badge: "EXPLAIN",
+                    badge: t.tagExplain,
                     bg: "#e6f4ee",
                     fg: "#136d47",
                     label:
                       tutorSubject === "Biology"
-                        ? "Explain photosynthesis simply"
+                        ? t.promptExplainBio
                         : tutorSubject === "Chemistry"
                           ? "Explain why we rinse the flask with water"
                           : tutorSubject === "Physics"
@@ -1134,19 +1230,19 @@ export default function App() {
                             : "Explain KCSE 233/3 burette 2 d.p. and concordance rules",
                   },
                   {
-                    badge: "PRACTISE",
+                    badge: t.tagPractise,
                     bg: "#f1f1ec",
                     fg: "#6b726c",
                     label:
                       tutorSubject === "KCSE Paper 3"
                         ? "Coach me on KCSE 232/3 V-I gradient and intercept"
-                        : "Give me three exam questions",
+                        : t.promptThreeQuestions,
                   },
                   {
-                    badge: "REVISE",
+                    badge: t.tagRevise,
                     bg: "#fdf3e1",
                     fg: "#b86b11",
-                    label: "What did I get wrong last time?",
+                    label: t.promptWrongLastTime,
                   },
                 ].map((item) => (
                   <Pressable
@@ -1159,7 +1255,7 @@ export default function App() {
                         {item.badge}
                       </Text>
                     </View>
-                    <Text style={{ flex: 1, fontSize: 14, fontWeight: "600", color: "#161e19" }}>
+                    <Text style={[{ flex: 1, fontSize: 14, fontWeight: "600", color: "#161e19" }, rtlStyle]}>
                       {item.label}
                     </Text>
                   </Pressable>
@@ -1171,15 +1267,15 @@ export default function App() {
                   msg.role === "user" ? (
                     <View key={idx} style={{ alignItems: "flex-end" }}>
                       <View style={s.userBubble}>
-                        <Text style={{ color: "#ffffff", fontSize: 14 }}>{msg.content}</Text>
+                        <Text style={[{ color: "#ffffff", fontSize: 14 }, rtlStyle]}>{msg.content}</Text>
                       </View>
                     </View>
                   ) : (
                     <View key={idx} style={{ gap: 6 }}>
                       <Text style={{ fontSize: 11, fontWeight: "800", color: "#6b726c" }}>
-                        🤖 TUTOR
+                        🤖 {t.tutorRoleLabel}
                       </Text>
-                      <Text style={{ fontSize: 15, lineHeight: 23, color: "#161e19" }}>
+                      <Text style={[{ fontSize: 15, lineHeight: 23, color: "#161e19" }, rtlStyle]}>
                         {msg.content}
                       </Text>
                     </View>
@@ -1192,10 +1288,10 @@ export default function App() {
           <View style={s.tutorComposerWrap}>
             <View style={s.tutorInputPill}>
               <TextInput
-                style={{ flex: 1, fontSize: 14, color: "#161e19" }}
+                style={[{ flex: 1, fontSize: 14, color: "#161e19" }, rtlStyle]}
                 value={tutorInput}
                 onChangeText={setTutorInput}
-                placeholder={`Ask your ${tutorSubject} tutor...`}
+                placeholder={`${t.askYourPrefix} ${translateSubjectName(tutorSubject, language)} ${t.tutorPlaceholderSuffix}`}
                 placeholderTextColor="#6b726c"
               />
               <Pressable
@@ -1209,7 +1305,7 @@ export default function App() {
               </Pressable>
             </View>
             <Text style={{ fontSize: 11, color: "#6b726c", textAlign: "center", marginTop: 6 }}>
-              The tutor can make mistakes. Check important answers with your teacher.
+              {t.tutorDisclaimer}
             </Text>
           </View>
         </View>
@@ -1225,10 +1321,10 @@ export default function App() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontWeight: "800", fontSize: 13, color: "#161e19" }}>
-                      Quiz done · {quizScoreBanner}%
+                      {t.quizDone} · {quizScoreBanner}%
                     </Text>
                     <Text style={{ fontSize: 11, color: "#6b726c" }}>
-                      Marked instantly · sent to school
+                      {t.markedInstantlySchool}
                     </Text>
                   </View>
                   <Pressable onPress={() => setQuizScoreBanner(null)}>
@@ -1246,16 +1342,19 @@ export default function App() {
                     </Text>
                   </View>
                   <View>
-                    <Text style={{ fontSize: 12, color: "#6b726c" }}>Good evening</Text>
+                    <Text style={[{ fontSize: 12, color: "#6b726c" }, rtlStyle]}>{t.goodEvening}</Text>
                     <Text style={{ fontSize: 18, fontWeight: "800", color: "#161e19" }}>
                       {activeAccount.displayName}
                     </Text>
                   </View>
                 </View>
-                <View style={s.xpPill}>
-                  <Text style={{ fontSize: 13, fontWeight: "800", color: "#b86b11" }}>
-                    ☆ {activeAccount.xp.toLocaleString()}
-                  </Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  {renderLanguageDropdown({ compact: true })}
+                  <View style={s.xpPill}>
+                    <Text style={{ fontSize: 13, fontWeight: "800", color: "#b86b11" }}>
+                      ☆ {activeAccount.xp.toLocaleString("en-US")}
+                    </Text>
+                  </View>
                 </View>
               </View>
 
@@ -1266,8 +1365,8 @@ export default function App() {
                     <Text style={{ color: "#fff", fontSize: 18 }}>🌿</Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={s.heroEyebrow}>CONTINUE WHERE YOU STOPPED</Text>
-                    <Text style={s.heroTitle}>Biology · Nutrition in plants</Text>
+                    <Text style={[s.heroEyebrow, rtlStyle]}>{t.continueStopped}</Text>
+                    <Text style={[s.heroTitle, rtlStyle]}>{t.bioNutrition}</Text>
                   </View>
                 </View>
 
@@ -1276,11 +1375,11 @@ export default function App() {
                 </View>
 
                 <View style={s.heroFooter}>
-                  <Text style={{ color: "rgba(255,255,255,0.92)", fontSize: 12 }}>
-                    {activeAccount.xp > 0 ? "42% read · Photosynthesis" : "0% read · Start unit"}
+                  <Text style={[{ color: "rgba(255,255,255,0.92)", fontSize: 12 }, rtlStyle]}>
+                    {activeAccount.xp > 0 ? `42% ${t.readPhotosynthesis}` : `0% ${t.readPhotosynthesis}`}
                   </Text>
                   <Pressable style={s.resumeBtn} onPress={() => setTab("library")}>
-                    <Text style={{ color: "#136d47", fontWeight: "800", fontSize: 13 }}>Resume</Text>
+                    <Text style={{ color: "#136d47", fontWeight: "800", fontSize: 13 }}>{t.resume}</Text>
                   </Pressable>
                 </View>
               </View>
@@ -1291,40 +1390,40 @@ export default function App() {
                   <View style={[s.quickBadge, { backgroundColor: "#f1ecfa" }]}>
                     <Text style={{ color: "#7c4dff", fontWeight: "800" }}>💬</Text>
                   </View>
-                  <Text style={s.quickTitle}>Ask the study help</Text>
-                  <Text style={s.quickSub}>Offline AI ready</Text>
+                  <Text style={[s.quickTitle, rtlStyle]}>{t.askStudyHelp}</Text>
+                  <Text style={[s.quickSub, rtlStyle]}>{t.offlineAiReady}</Text>
                 </Pressable>
 
                 <Pressable style={s.quickCard} onPress={() => setTab("assessments")}>
                   <View style={[s.quickBadge, { backgroundColor: "#eaf1fc" }]}>
                     <Text style={{ color: "#2563eb", fontWeight: "800" }}>☑</Text>
                   </View>
-                  <Text style={s.quickTitle}>Take a quiz</Text>
-                  <Text style={s.quickSub}>2 waiting for you</Text>
+                  <Text style={[s.quickTitle, rtlStyle]}>{t.takeQuiz}</Text>
+                  <Text style={[s.quickSub, rtlStyle]}>{t.twoWaiting}</Text>
                 </Pressable>
 
                 <Pressable style={s.quickCard} onPress={() => setShowMistakesModal(true)}>
                   <View style={[s.quickBadge, { backgroundColor: "#fdf3e1" }]}>
                     <Text style={{ color: "#b86b11", fontWeight: "800" }}>⚠</Text>
                   </View>
-                  <Text style={s.quickTitle}>Mistake Bank</Text>
-                  <Text style={s.quickSub}>{unfixedCount} to fix</Text>
+                  <Text style={[s.quickTitle, rtlStyle]}>{t.mistakeBank}</Text>
+                  <Text style={[s.quickSub, rtlStyle]}>{unfixedCount} {t.toFix}</Text>
                 </Pressable>
 
                 <Pressable style={s.quickCard} onPress={() => setShowFlashcardsModal(true)}>
                   <View style={[s.quickBadge, { backgroundColor: "#e6f4ee" }]}>
                     <Text style={{ color: "#136d47", fontWeight: "800" }}>▤</Text>
                   </View>
-                  <Text style={s.quickTitle}>Flashcards</Text>
-                  <Text style={s.quickSub}>{flashcards.length} saved</Text>
+                  <Text style={[s.quickTitle, rtlStyle]}>{t.flashcards}</Text>
+                  <Text style={[s.quickSub, rtlStyle]}>{flashcards.length} {t.saved}</Text>
                 </Pressable>
               </View>
 
               {/* Virtual Labs Strip */}
               <View style={s.sectionRow}>
-                <Text style={s.sectionHeading}>Virtual labs</Text>
+                <Text style={s.sectionHeading}>{t.virtualLabs}</Text>
                 <Pressable onPress={() => setTab("library")}>
-                  <Text style={s.sectionLink}>Lab library</Text>
+                  <Text style={s.sectionLink}>{t.labLibrary}</Text>
                 </Pressable>
               </View>
 
@@ -1336,8 +1435,8 @@ export default function App() {
                   <View style={s.labThumbArt}>
                     <Text style={{ fontSize: 22, color: "#136d47" }}>⚗</Text>
                   </View>
-                  <Text style={s.quickTitle}>Food tests</Text>
-                  <Text style={s.quickSub}>Biology · practical</Text>
+                  <Text style={[s.quickTitle, rtlStyle]}>{t.foodTests}</Text>
+                  <Text style={[s.quickSub, rtlStyle]}>{t.bioPractical}</Text>
                 </Pressable>
 
                 <Pressable
@@ -1347,24 +1446,24 @@ export default function App() {
                   <View style={s.labThumbArt}>
                     <Text style={{ fontSize: 22, color: "#136d47" }}>∩</Text>
                   </View>
-                  <Text style={s.quickTitle}>Magnetic materials</Text>
-                  <Text style={s.quickSub}>Physics · practical</Text>
+                  <Text style={[s.quickTitle, rtlStyle]}>{t.magneticMaterials}</Text>
+                  <Text style={[s.quickSub, rtlStyle]}>{t.physPractical}</Text>
                 </Pressable>
               </View>
 
               {/* Your Subjects Strip */}
               <View style={s.sectionRow}>
-                <Text style={s.sectionHeading}>Your subjects</Text>
+                <Text style={s.sectionHeading}>{t.yourSubjects}</Text>
                 <Pressable onPress={() => setTab("library")}>
-                  <Text style={s.sectionLink}>See all</Text>
+                  <Text style={s.sectionLink}>{t.seeAll}</Text>
                 </Pressable>
               </View>
 
               <View style={s.gridThree}>
                 {[
-                  { name: "Biology", pct: activeAccount.xp > 0 ? 78 : 0, color: "#136d47" },
-                  { name: "Chemistry", pct: activeAccount.xp > 0 ? 64 : 0, color: "#b91c1c" },
-                  { name: "Physics", pct: activeAccount.xp > 0 ? 71 : 0, color: "#2563eb" },
+                  { name: t.biology, pct: activeAccount.xp > 0 ? 78 : 0, color: "#136d47" },
+                  { name: t.chemistry, pct: activeAccount.xp > 0 ? 64 : 0, color: "#b91c1c" },
+                  { name: t.physics, pct: activeAccount.xp > 0 ? 71 : 0, color: "#2563eb" },
                 ].map((sub) => (
                   <Pressable key={sub.name} style={s.subjectCard} onPress={() => setTab("library")}>
                     <View style={[s.subjectSquare, { backgroundColor: sub.color }]}>
@@ -1383,7 +1482,7 @@ export default function App() {
                         ]}
                       />
                     </View>
-                    <Text style={{ fontSize: 11, color: "#6b726c" }}>{sub.pct}% average</Text>
+                    <Text style={{ fontSize: 11, color: "#6b726c" }}>{sub.pct}% {t.average}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -1392,14 +1491,16 @@ export default function App() {
               <View style={{ alignItems: "center", paddingTop: 10, gap: 4 }}>
                 <Text style={{ fontSize: 12, color: activeAccount.offlineQueue.length > 0 || !online ? "#b86b11" : "#6b726c" }}>
                   {!online
-                    ? `▲ Offline · ${activeAccount.offlineQueue.length} queued`
+                    ? `${t.offlineModeLabel} · ${activeAccount.offlineQueue.length}`
                     : activeAccount.offlineQueue.length > 0
-                      ? `▲ ${activeAccount.offlineQueue.length} item(s) waiting to sync`
-                      : syncedLabel}
+                      ? `${activeAccount.offlineQueue.length} ${t.queuedBadge}`
+                      : syncedLabel === "Synced just now"
+                        ? t.syncedJustNow
+                        : t.synced2HoursAgo}
                 </Text>
                 <Pressable onPress={handleSyncQueue}>
                   <Text style={{ fontSize: 13, fontWeight: "800", color: "#136d47" }}>
-                    Sync now
+                    {t.syncNow}
                   </Text>
                 </Pressable>
               </View>
@@ -1409,8 +1510,11 @@ export default function App() {
           {/* TAB 2: LIBRARY (93 LABS + KCSE) */}
           {tab === "library" && (
             <>
-              <Text style={s.title}>93 Virtual Experiments</Text>
-              <Text style={s.muted}>Every piece of kit included. Mapped to CBC &amp; KNEC KCSE.</Text>
+              <View style={s.sectionRow}>
+                <Text style={[s.title, { flex: 1 }, rtlStyle]}>{t.experimentsHeadline}</Text>
+                {renderLanguageDropdown({ compact: true })}
+              </View>
+              <Text style={[s.muted, rtlStyle]}>{t.experimentsSub}</Text>
 
               <View style={s.rowWrap}>
                 <Pressable
@@ -1418,7 +1522,7 @@ export default function App() {
                   onPress={() => setLibraryMode("labs")}
                 >
                   <Text style={[s.filterText, libraryMode === "labs" && s.filterTextActive]}>
-                    93 Labs
+                    {t.tab93Labs}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -1426,7 +1530,7 @@ export default function App() {
                   onPress={() => setLibraryMode("kcse")}
                 >
                   <Text style={[s.filterText, libraryMode === "kcse" && s.filterTextActive]}>
-                    KCSE Paper 3
+                    {t.tabKcsePaper3}
                   </Text>
                 </Pressable>
               </View>
@@ -1555,12 +1659,15 @@ export default function App() {
           {/* TAB 3: ASSESSMENTS */}
           {tab === "assessments" && (
             <>
-              <Text style={s.title}>Food tests quiz</Text>
-              <Text style={s.muted}>Marked instantly by Shule · sent to Ridgeview High</Text>
+              <View style={s.sectionRow}>
+                <Text style={[s.title, { flex: 1 }, rtlStyle]}>{t.quizTitle}</Text>
+                {renderLanguageDropdown({ compact: true })}
+              </View>
+              <Text style={s.muted}>{t.quizKicker}</Text>
 
               {QUIZ_QUESTIONS.map((q, i) => (
                 <View key={q.q} style={s.card}>
-                  <Text style={s.kicker}>{q.subject}</Text>
+                  <Text style={s.kicker}>{translateSubjectName(q.subject, language)}</Text>
                   <Text style={s.cardTitle}>
                     {i + 1}. {q.q}
                   </Text>
@@ -1598,7 +1705,7 @@ export default function App() {
 
               {!quizSubmitted ? (
                 <Pressable style={s.primaryBtn} onPress={handleSubmitQuiz}>
-                  <Text style={s.primaryBtnText}>Submit quiz</Text>
+                  <Text style={s.primaryBtnText}>{t.submitQuiz}</Text>
                 </Pressable>
               ) : (
                 <View style={s.card}>
@@ -1621,13 +1728,16 @@ export default function App() {
           {/* TAB 5: PROFILE (Accounts, Parent Report View, Teacher Quiz View, Offline Sync) */}
           {tab === "profile" && (
             <>
-              <Text style={s.title}>Profile &amp; Views</Text>
+              <View style={s.sectionRow}>
+                <Text style={s.title}>{t.navProfile}</Text>
+                {renderLanguageDropdown({ compact: true })}
+              </View>
               <View style={s.rowWrap}>
                 {(
                   [
-                    ["account", "Student Profile"],
-                    ["parent", "Parent View"],
-                    ["teacher", "Teacher Portal"],
+                    ["account", t.navProfile],
+                    ["parent", t.parentViewTitle],
+                    ["teacher", t.schoolName],
                   ] as const
                 ).map(([k, lbl]) => (
                   <Pressable
@@ -1646,10 +1756,10 @@ export default function App() {
                 /* PARENT SCREEN (Screenshot 9 bottom-right) */
                 <View style={{ gap: 12 }}>
                   <View style={s.card}>
-                    <Text style={{ fontWeight: "800", fontSize: 14, color: "#161e19" }}>
-                      🔔 Amani scored {quizScoreBanner ?? 86}%
+                    <Text style={[{ fontWeight: "800", fontSize: 14, color: "#161e19" }, rtlStyle]}>
+                      🔔 {t.amaniScored} {quizScoreBanner ?? 86}%
                     </Text>
-                    <Text style={s.muted}>Food tests quiz · Biology</Text>
+                    <Text style={s.muted}>Food tests quiz · {t.biology}</Text>
                   </View>
 
                   <View style={[s.card, { alignItems: "center", paddingVertical: 24 }]}>
@@ -1661,22 +1771,22 @@ export default function App() {
                     <Text style={{ fontSize: 16, fontWeight: "800", marginTop: 10 }}>
                       Food tests quiz
                     </Text>
-                    <Text style={s.muted}>Biology · marked just now</Text>
+                    <Text style={s.muted}>{t.biology} · {t.syncedJustNow}</Text>
                   </View>
 
                   <View style={s.card}>
                     <View style={s.trialRow}>
-                      <Text style={{ fontWeight: "700" }}>Biology average</Text>
+                      <Text style={{ fontWeight: "700" }}>{t.biologyAverage}</Text>
                       <Text style={{ fontWeight: "800", color: "#136d47" }}>78%</Text>
                     </View>
                     <View style={s.trialRow}>
-                      <Text style={{ fontWeight: "700" }}>Labs completed</Text>
+                      <Text style={{ fontWeight: "700" }}>{t.labsCompleted}</Text>
                       <Text style={{ fontWeight: "800", color: "#0284c7" }}>
                         {activeAccount.completedExperimentIds.length}
                       </Text>
                     </View>
                     <View style={[s.trialRow, { borderBottomWidth: 0 }]}>
-                      <Text style={{ fontWeight: "700" }}>Mistakes fixed</Text>
+                      <Text style={{ fontWeight: "700" }}>{t.mistakesFixed}</Text>
                       <Text style={{ fontWeight: "800", color: "#b86b11" }}>{fixedCount}</Text>
                     </View>
                   </View>
@@ -1694,24 +1804,24 @@ export default function App() {
                       onPress={() => setTeacherQuizSent((v) => !v)}
                     >
                       <Text style={s.primaryBtnText}>
-                        {teacherQuizSent ? "✓ Sent to S.2 East" : "↑ Send to class"}
+                        {teacherQuizSent ? `✓ ${t.sentToClass}` : `↑ ${t.sendToClass}`}
                       </Text>
                     </Pressable>
                     <Text style={s.body}>
-                      Done: {teacherQuizSent ? `${TEACHER_QUIZ_SEED.doneCount}/42` : "0/42"} · Class average:{" "}
+                      {t.doneLabel}: {teacherQuizSent ? `${TEACHER_QUIZ_SEED.doneCount}/42` : "0/42"} · {t.classAvgLabel}:{" "}
                       {teacherQuizSent ? `${TEACHER_QUIZ_SEED.classAverage}%` : "—"}
                     </Text>
                     {teacherQuizSent && (
                       <View style={s.diagItem}>
                         <Text style={{ fontWeight: "700", color: "#b86b11" }}>
-                          ⚠ Shared weak spot: {TEACHER_QUIZ_SEED.weakSpot}
+                          ⚠ {TEACHER_QUIZ_SEED.weakSpot}
                         </Text>
                       </View>
                     )}
                   </View>
 
                   <View style={s.card}>
-                    <Text style={s.cardTitle}>Common Student Reasoning Gaps</Text>
+                    <Text style={s.cardTitle}>{t.commonGapsTitle}</Text>
                     {reasoningGaps.length === 0 ? (
                       <Text style={s.muted}>No lab reasoning gaps flagged across student submissions.</Text>
                     ) : (
@@ -1730,7 +1840,7 @@ export default function App() {
                   </View>
 
                   <View style={s.card}>
-                    <Text style={s.cardTitle}>Recent Lab Reports &amp; Sync</Text>
+                    <Text style={s.cardTitle}>{t.tabLabLog}</Text>
                     {allStudentReports.slice(0, 4).map((rep) => (
                       <View key={rep.id} style={s.trialRow}>
                         <View style={{ flex: 1 }}>
@@ -1742,7 +1852,7 @@ export default function App() {
                           </Text>
                         </View>
                         <Text style={{ fontWeight: "700", fontSize: 12, color: rep.synced ? "#136d47" : "#b86b11" }}>
-                          {rep.synced ? "● Synced" : "▲ Queued"}
+                          {rep.synced ? t.syncedBadge : t.queuedBadge}
                         </Text>
                       </View>
                     ))}
@@ -1753,9 +1863,14 @@ export default function App() {
               {profileSubView === "account" && (
                 <>
                   <View style={s.card}>
+                    <Text style={s.cardTitle}>{t.languageTitle}</Text>
+                    {renderLanguageDropdown({ fullWidth: true })}
+                  </View>
+
+                  <View style={s.card}>
                     <Text style={s.cardTitle}>Offline Sync &amp; Low-Data</Text>
                     <Text style={{ fontSize: 13, fontWeight: "700", color: online ? "#136d47" : "#b86b11" }}>
-                      {online ? "● Online" : "✖ Offline"} · {activeAccount.offlineQueue.length} queued
+                      {online ? t.onlineLabel : t.offlineModeLabel} · {activeAccount.offlineQueue.length}
                     </Text>
                     {activeAccount.offlineQueue.length > 0 && (
                       <Text style={s.muted}>
@@ -1769,14 +1884,14 @@ export default function App() {
                         </Text>
                       </Pressable>
                       <Pressable style={s.secondaryBtn} onPress={handleSyncQueue}>
-                        <Text style={s.secondaryBtnText}>Sync now</Text>
+                        <Text style={s.secondaryBtnText}>{t.syncNow}</Text>
                       </Pressable>
                       <Pressable
                         style={lowDataMode ? s.primaryBtn : s.secondaryBtn}
                         onPress={() => setLowDataMode((v) => !v)}
                       >
                         <Text style={lowDataMode ? s.primaryBtnText : s.secondaryBtnText}>
-                          {lowDataMode ? "Low-data: ON" : "Low-data: OFF"}
+                          {lowDataMode ? t.lowDataOn : t.lowDataOff}
                         </Text>
                       </Pressable>
                     </View>
@@ -1869,11 +1984,11 @@ export default function App() {
       <View style={s.bottomBar}>
         {(
           [
-            ["home", "Learning", "⌂"],
-            ["library", "Library", "📖"],
-            ["assessments", "Assessments", "☑"],
-            ["tutor", "Study Help", "💬"],
-            ["profile", "Profile", "👤"],
+            ["home", t.navLearning, "⌂"],
+            ["library", t.navLibrary, "📖"],
+            ["assessments", t.navAssessments, "☑"],
+            ["tutor", t.navStudyHelp, "💬"],
+            ["profile", t.navProfile, "👤"],
           ] as Array<[BottomTab, string, string]>
         ).map(([key, label, icon]) => (
           <Pressable key={key} style={s.bottomTab} onPress={() => setTab(key)}>
@@ -1967,6 +2082,8 @@ export default function App() {
           </View>
         </View>
       </Modal>
+
+      {renderLanguageModal()}
     </SafeAreaView>
   );
 }
@@ -2412,5 +2529,35 @@ const s = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     gap: 10,
+  },
+  langDropdownBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 12,
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#e5e7e1",
+  },
+  langDropdownBtnCompact: {
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  langDropdownBtnLight: {
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderColor: "rgba(255,255,255,0.35)",
+  },
+  langDropdownText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#161e19",
+  },
+  langDropdownChevron: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#6b726c",
   },
 });

@@ -13,6 +13,7 @@ import {
   KCSE_SKILL_LABELS,
   resetGlasswareForNextTrial,
   stepLabSimulation,
+  translateSubjectName,
   type ExperimentSpec,
   type KcsePastPracticalScenario,
   type LabAction,
@@ -49,7 +50,7 @@ type Props = {
 type WorkspaceTab = "do_it" | "conclude" | "score";
 
 export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog }: Props) {
-  const { activeAccount, isOnline, lowDataMode, reducedMotion, submitLabReport } = useShuleStore();
+  const { activeAccount, isOnline, lowDataMode, reducedMotion, language, t, submitLabReport } = useShuleStore();
 
   const [bench, setBench] = useState<LabBenchState>(() => createInitialBenchState(experiment));
   const [viewMode, setViewMode] = useState<"2d" | "3d">("2d");
@@ -311,7 +312,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
               textOverflow: "ellipsis",
             }}
           >
-            {experiment.discipline} · {experiment.gradeLabel} · {experiment.subStrand}
+            {translateSubjectName(experiment.discipline, language)} · {experiment.gradeLabel} · {experiment.subStrand}
           </div>
         </div>
       </div>
@@ -329,7 +330,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
           className={activeTab === "do_it" ? "active" : ""}
           onClick={() => setActiveTab("do_it")}
         >
-          Do it
+          {t.tabDoIt}
         </button>
         <button
           type="button"
@@ -338,7 +339,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
           className={activeTab === "conclude" ? "active" : ""}
           onClick={() => setActiveTab("conclude")}
         >
-          Conclude
+          {t.tabConclude}
         </button>
         <button
           type="button"
@@ -347,7 +348,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
           className={activeTab === "score" ? "active" : ""}
           onClick={() => setActiveTab("score")}
         >
-          Score
+          {t.tabScore}
         </button>
       </div>
 
@@ -837,7 +838,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
                   >
                     <button type="button" className="btn btn-primary" onClick={handleRecordTrial}>
                       <Save size={15} />
-                      <span>Record Trial {activeTrialNum}</span>
+                      <span>{t.recordTrial} {activeTrialNum}</span>
                     </button>
                     <button
                       type="button"
@@ -845,7 +846,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
                       onClick={handleResetForNextTrial}
                     >
                       <FlaskConical size={15} />
-                      <span>Reset for next trial</span>
+                      <span>{t.resetNextTrial}</span>
                     </button>
                   </div>
                 </div>
@@ -872,7 +873,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
                 }}
               >
                 <div>
-                  <h2>Multi-Trial Log &amp; Clean Averages</h2>
+                  <h2>{t.multiTrialTitle}</h2>
                   <p className="muted" style={{ margin: "2px 0 0", fontSize: "0.82rem" }}>
                     Flag anomalous or overshot runs before computing your clean average.
                   </p>
@@ -1002,9 +1003,9 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
             {/* Physical & Safety Diagnostics */}
             <section className="surface">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <h3>Physical &amp; Safety Diagnostics</h3>
+                <h3>{t.safetyDiagnosticsTitle}</h3>
                 <span className="mono" style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
-                  {bench.safetyLog.length} event(s)
+                  {bench.safetyLog.length}
                 </span>
               </div>
               {bench.safetyLog.length === 0 ? (
@@ -1046,7 +1047,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
             {/* Observations */}
             <section className="surface">
               <label htmlFor="lab-obs" style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>
-                Observations &amp; Conclusion
+                {t.observationsTitle}
               </label>
               <textarea
                 id="lab-obs"
@@ -1065,7 +1066,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
           <>
             <section className="surface" style={{ display: "grid", gap: 14 }}>
               <div>
-                <h2>Post-Lab Reasoning Check</h2>
+                <h2>{t.postLabCheckTitle}</h2>
                 <p className="muted" style={{ margin: "4px 0 0", fontSize: "0.84rem" }}>
                   Answer the questions below and submit your snapshot to earn XP.
                 </p>
@@ -1154,7 +1155,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
                       ? "Record at least 1 valid trial in Do it"
                       : !allReasoningAnswered
                         ? "Answer all reasoning questions above"
-                        : "Submit Practical Report"}
+                        : t.submitReport}
                 </button>
               )}
             </section>
@@ -1162,7 +1163,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
             {/* Structured KCSE Paper 3 Report Feedback */}
             <section className="surface" style={{ display: "grid", gap: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-                <h3 style={{ margin: 0 }}>KCSE Paper 3 Practical Check</h3>
+                <h3 style={{ margin: 0 }}>{t.kcseCheckTitle}</h3>
                 <span
                   className={
                     liveFeedback.overallGrade === "Exemplary"
@@ -1238,7 +1239,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
                 className="btn btn-secondary btn-sm"
               >
                 <MessageSquare size={14} />
-                <span>Coach me on gaps in AI Tutor</span>
+                <span>{t.coachOnGaps}</span>
               </Link>
             </section>
           </>
@@ -1248,7 +1249,7 @@ export default function LabWorkspace({ experiment, kcseScenario, onBackToCatalog
       {/* Floating Green "💡 Ask" Pill (Screenshots 5 & 6) */}
       <Link href={tutorHref} className="floating-ask-pill" aria-label="Ask the study help tutor">
         <Lightbulb size={16} />
-        <span>Ask</span>
+        <span>{t.askPill}</span>
       </Link>
     </div>
   );

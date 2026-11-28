@@ -1,8 +1,8 @@
 "use client";
 
-import React, { Suspense } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   BookOpen,
   ClipboardCheck,
@@ -11,26 +11,38 @@ import {
   User,
 } from "lucide-react";
 
-function BottomNavInner() {
+import { useShuleStore } from "@/lib/shule-store";
+
+export default function AppHeader() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { t } = useShuleStore();
+  const [hasExpParam, setHasExpParam] = useState(false);
+
+  useEffect(() => {
+    const syncExpParam = () => {
+      setHasExpParam(Boolean(new URLSearchParams(window.location.search).get("exp")));
+    };
+    syncExpParam();
+    window.addEventListener("popstate", syncExpParam);
+    return () => window.removeEventListener("popstate", syncExpParam);
+  }, [pathname]);
 
   // Hide bottom bar on Teacher laptop portal, full-screen AI Tutor, Parent view, and active Lab bench (matching screenshots 3–9)
   const isTeacherRoute = pathname.startsWith("/teacher");
   const isTutorRoute = pathname.startsWith("/tutor");
   const isParentRoute = pathname.startsWith("/parent");
-  const isActiveLabBench = pathname.startsWith("/labs") && Boolean(searchParams.get("exp"));
+  const isActiveLabBench = pathname.startsWith("/labs") && hasExpParam;
 
   if (isTeacherRoute || isTutorRoute || isParentRoute || isActiveLabBench) {
     return null;
   }
 
   const bottomNav = [
-    { href: "/", label: "Learning", icon: Home },
-    { href: "/learn", label: "Library", icon: BookOpen },
-    { href: "/quiz", label: "Assessments", icon: ClipboardCheck },
-    { href: "/tutor", label: "Study Help", icon: MessageSquare },
-    { href: "/profile", label: "Profile", icon: User },
+    { href: "/", label: t.navLearning, icon: Home },
+    { href: "/learn", label: t.navLibrary, icon: BookOpen },
+    { href: "/quiz", label: t.navAssessments, icon: ClipboardCheck },
+    { href: "/tutor", label: t.navStudyHelp, icon: MessageSquare },
+    { href: "/profile", label: t.navProfile, icon: User },
   ];
 
   return (
@@ -51,13 +63,5 @@ function BottomNavInner() {
         );
       })}
     </nav>
-  );
-}
-
-export default function AppHeader() {
-  return (
-    <Suspense fallback={null}>
-      <BottomNavInner />
-    </Suspense>
   );
 }

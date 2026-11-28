@@ -1,4 +1,5 @@
 import type { KcsePaperCode } from "./types";
+import type { ShuleLanguage } from "./i18n";
 
 export type OfflineTutorInput = {
   question: string;
@@ -8,6 +9,7 @@ export type OfflineTutorInput = {
   paperCode?: KcsePaperCode | "";
   practicalSkill?: string;
   scenarioTitle?: string;
+  language?: ShuleLanguage;
 };
 
 function extractNumericReadings(text: string): number[] {
@@ -34,21 +36,65 @@ export function generateOfflineTutorCoaching(input: OfflineTutorInput): string {
   const mode = input.mode ?? "general";
   const paper = input.paperCode || "";
   const skill = input.practicalSkill || "";
+  const lang: ShuleLanguage = input.language ?? "en";
   const nums = extractNumericReadings(q);
 
-  if (lower.includes("iodine") && lower.includes("starch")) {
+  if (
+    (lower.includes("iodine") && lower.includes("starch")) ||
+    lower.includes("wanga") ||
+    lower.includes("iodini") ||
+    q.includes("اليود") ||
+    q.includes("النشا")
+  ) {
+    if (lang === "sw") {
+      return "Wanga (starch) umeundwa na minyororo mirefu ya glukosi iliyojikunja kama springi. Ukiongeza myeyusho wa iodini, molekuli za iodini huingia ndani ya mikunjo hiyo na kutengeneza rangi ya buluu-nyeusi.\n\nUkipasha moto polepole, mikunjo hukunjuka na rangi hufifia, kisha hurudi ikipoa!";
+    }
+    if (lang === "ar") {
+      return "يتكون النشا من سلاسل طويلة من الجلوكوز تلتف على شكل حلزوني (أميلوز). عند إضافة محلول اليود، تدخل جزيئات اليود داخل هذا الحلزون فتكوّن مركباً يمتص الضوء ويظهر باللون الأزرق الداكن المائل إلى السواد.\n\nوعند تسخين الخليط برفق ينفك الحلزون ويبهت اللون، ثم يعود عند التبريد!";
+    }
     return "Starch is made of long chains of glucose that coil into a spiral (amylose helix). When iodine solution is added, iodine molecules fit neatly inside the spiral coils, forming a starch-iodine complex that absorbs light and looks deep blue-black.\n\nIf you heat the mixture gently, the spirals uncoil and the blue-black colour fades, then returns as it cools!";
   }
 
-  if (lower.includes("photosynthesis") && lower.includes("explain")) {
+  if (
+    (lower.includes("photosynthesis") && lower.includes("explain")) ||
+    lower.includes("usanisinuru") ||
+    q.includes("البناء الضوئي")
+  ) {
+    if (lang === "sw") {
+      return "Usanisinuru ni jinsi mimea ya kijani inavyotengeneza chakula chake kwa kutumia mwanga wa jua:\n1. Mizizi hufyonza maji (H2O) na majani huchukua kaboni dioksidi (CO2) kupitia stomata.\n2. Klorofili ndani ya kloroplasti hunasa nishati ya mwanga na kubadilisha CO2 + H2O kuwa glukosi na oksijeni.\n3. Glukosi ya ziada huhifadhiwa kama wanga (ndiyo maana jani lililochemshwa na kuondolewa rangi hubadilika kuwa buluu-nyeusi na iodini).";
+    }
+    if (lang === "ar") {
+      return "البناء الضوئي هو العملية التي تصنع بها النباتات الخضراء غذاءها باستخدام ضوء الشمس:\n1. تمتص الجذور الماء (H2O) وتدخل الأوراق ثاني أكسيد الكربون (CO2) عبر الثغور.\n2. يمتص الكلوروفيل في البلاستيدات الخضراء طاقة الضوء لتحويل CO2 و H2O إلى جلوكوز وأكسجين.\n3. يُخزَّن الجلوكوز الفائض على هيئة نشا (ولهذا يتحول لون الورقة المسلوقة والمزال لونها إلى أزرق داكن مع اليود).";
+    }
     return "Photosynthesis is how green plants make their own food using sunlight:\n1. Roots absorb water (H2O) and leaves take in carbon dioxide (CO2) through stomata.\n2. Chlorophyll inside chloroplasts captures light energy to convert CO2 + H2O into glucose and oxygen.\n3. Excess glucose is stored as starch (which is why boiled, decolourised leaves turn blue-black with iodine).";
   }
 
-  if (lower.includes("wrong") && lower.includes("last")) {
+  if (
+    (lower.includes("wrong") && lower.includes("last")) ||
+    lower.includes("kosea") ||
+    q.includes("أخطأت")
+  ) {
+    if (lang === "sw") {
+      return "Tuangalie kosa ulilorudia kwenye majaribio ya hivi karibuni:\n• Jaribio la Benedict la sukari punguzaji linahitaji **kupashwa moto kwenye umwagaji wa maji yanayochemka** kabla ya kubadilika kutoka buluu → kijani → machungwa → nyekundu ya matofali.\n• Kumbuka: sukrosi si sukari punguzaji hadi ichemshwe na HCl hafifu na kusawazishwa na NaHCO3.";
+    }
+    if (lang === "ar") {
+      return "لنراجع نقطة الضعف الشائعة من اختباراتك الأخيرة:\n• اختبار بندكت للسكريات المختزلة يتطلب **التسخين في حمام مائي مغلي** حتى يتغير من الأزرق إلى الأخضر فالبرتقالي ثم راسب أحمر قرميدي.\n• تذكّر: السكروز سكر غير مختزل ما لم يُحلَّل مائياً بحمض HCl المخفف ثم يُعادَل بـ NaHCO3.";
+    }
     return "Let's check your common weak spot from recent quizzes:\n• Benedict's test for reducing sugars requires **heating in a boiling water bath** before turning from clear blue → green → orange → brick-red precipitate.\n• Remember: sucrose is a non-reducing sugar unless first hydrolysed with dilute HCl and neutralised with NaHCO3.";
   }
 
-  if (lower.includes("three exam") || lower.includes("3 exam")) {
+  if (
+    lower.includes("three exam") ||
+    lower.includes("3 exam") ||
+    lower.includes("maswali matatu") ||
+    q.includes("ثلاثة أسئلة")
+  ) {
+    if (lang === "sw") {
+      return "Haya hapa maswali 3 ya haraka ya KCSE Biolojia:\n1. Kwa nini jani huchemshwa kwanza kwenye maji, kisha kupashwa moto ndani ya ethanoli kabla ya jaribio la wanga?\n2. Taja kiashiria na badiliko la rangi kuthibitisha sukari punguzaji.\n3. Kwa nini maji safi (control) huwekwa pamoja na sampuli za chakula?\n\nJibu Swali la 1 nikuangalie hatua kwa hatua!";
+    }
+    if (lang === "ar") {
+      return "إليك 3 أسئلة سريعة من نمط KCSE في الأحياء:\n1. لماذا تُغلى الورقة في الماء أولاً ثم تُسخّن في الإيثانول قبل اختبار النشا؟\n2. اذكر الكاشف وتغيّر اللون المؤكد للسكر المختزل.\n3. لماذا نضع عينة ضبط سالبة (ماء مقطر) مع عينات الغذاء؟\n\nأجب عن السؤال الأول وسأراجعه معك خطوة بخطوة!";
+    }
     return "Here are 3 quick KCSE Biology exam questions:\n1. Why is a leaf boiled in water first, then heated in ethanol during a starch test?\n2. State the reagent and colour change for confirming a reducing sugar.\n3. Why should a negative control (distilled water) be included alongside food samples?\n\nReply with your answer to Question 1 and I'll check it step-by-step!";
   }
 
@@ -205,6 +251,32 @@ export function generateOfflineTutorCoaching(input: OfflineTutorInput): string {
   }
 
   // General Socratic Fallback (still curriculum-grounded & offline!)
+  if (lang === "sw") {
+    return [
+      `Mwalimu wa Shule Bila Mtandao · ${input.curriculum || "KICD CBC & KNEC 8-4-4"}${
+        paper ? ` (${paper})` : ""
+      }`,
+      "",
+      "Ninafanya kazi bila mtandao kwa miongozo ya sayansi ya Kenya. Hivi ndivyo unavyopanga jibu lako hatua kwa hatua:",
+      "1. **Hakiki Vifaa na Jedwali:** Hakikisha chupa zimeoshwa ipasavyo na vipimo vina nafasi thabiti za desimali (`2 d.p.` kwa bureti/mizani/mita, `1 d.p.` kwa kipimajoto) pamoja na vizio vya SI.",
+      "2. **Tenga Majaribio Yenye Kasoro:** Tia alama jaribio lililopitiliza (overshot) au lisilo sahihi kama **Anomalous** lisije likaathiri wastani wako safi.",
+      "3. **Onyesha Hatua za Hesabu:** Andika kanuni (`n = MV/1000`, `R = V/I`, `ΔH = mcΔT`, au `% Δm`), weka wastani safi, kisha ambatanisha kizio cha SI.",
+    ].join("\n");
+  }
+
+  if (lang === "ar") {
+    return [
+      `معلّم شولي بدون إنترنت · ${input.curriculum || "KICD CBC & KNEC 8-4-4"}${
+        paper ? ` (${paper})` : ""
+      }`,
+      "",
+      "أعمل الآن دون اتصال بالإنترنت وفق معايير المختبرات العلمية الكينية. إليك خطوات بناء إجابتك:",
+      "1. **تحقق من الأدوات والجدول:** تأكد من شطف الأواني الزجاجية بشكل صحيح وتسجيل القراءات بعدد ثابت من المنازل العشرية (`منزلتين` للسحاحة والميزان والأميتر، و`منزلة واحدة` لميزان الحرارة) مع وحدات SI.",
+      "2. **استبعد القراءات الشاذة بأمانة:** حدّد أي تجربة متجاوزة لنقطة التعادل أو بها خطأ كـ **شاذة (Anomalous)** حتى لا تدخل في المتوسط الصافي.",
+      "3. **اعرض خطوات الحساب:** اكتب القانون (`n = MV/1000` أو `R = V/I` أو `ΔH = mcΔT`) وعوّض بالمتوسط الصافي ثم اكتب وحدة القياس النهائية.",
+    ].join("\n");
+  }
+
   return [
     `Shule Offline Coach · ${input.curriculum || "KICD CBC & KNEC 8-4-4"}${
       paper ? ` (${paper})` : ""

@@ -7,3 +7,8 @@ build
 .env.local
 *.log
 .DS_Store
+.aistudio
+.aistudio/
+aistudio/
+public/assets/aistudio/
+

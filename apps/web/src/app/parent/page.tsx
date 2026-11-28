@@ -2,15 +2,16 @@
 
 import React from "react";
 import Link from "next/link";
+import { translateSubjectName } from "@shule/shared";
 import { useShuleStore } from "@/lib/shule-store";
 import { Bell, ChevronLeft } from "lucide-react";
 
 export default function ParentPage() {
-  const { accounts, lastQuizResult, mistakeBank } = useShuleStore();
+  const { accounts, lastQuizResult, mistakeBank, language, t } = useShuleStore();
   const amani = accounts.find((a) => a.id === "student-amani") ?? accounts[0];
   const score = lastQuizResult?.scorePercent ?? 86;
   const quizTitle = lastQuizResult?.title ?? "Food tests quiz";
-  const quizSubject = lastQuizResult?.subject ?? "Biology";
+  const quizSubject = translateSubjectName(lastQuizResult?.subject ?? "Biology", language);
   const labsDone = Math.max(12, amani.completedExperimentIds.length);
   const mistakesFixedCount = 9 + mistakeBank.filter((m) => m.fixed).length;
 
@@ -40,13 +41,13 @@ export default function ParentPage() {
           }}
         >
           <ChevronLeft size={16} />
-          <span>Parent view</span>
+          <span>{t.parentViewTitle}</span>
         </Link>
         <Link
           href="/teacher"
           style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--emerald)" }}
         >
-          School portal →
+          {t.schoolPortalLink}
         </Link>
       </div>
 
@@ -80,7 +81,7 @@ export default function ParentPage() {
         </div>
         <div>
           <div style={{ fontWeight: 700, fontSize: "0.94rem", color: "var(--ink)" }}>
-            Amani scored {score}%
+            {t.amaniScored} {score}%
           </div>
           <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 1 }}>
             {quizTitle} · {quizSubject}
@@ -156,19 +157,19 @@ export default function ParentPage() {
       >
         {[
           {
-            label: "Biology average",
+            label: t.biologyAverage,
             value: "78%",
             bg: "var(--emerald-soft)",
             color: "var(--emerald)",
           },
           {
-            label: "Labs completed",
+            label: t.labsCompleted,
             value: String(labsDone),
             bg: "var(--blue-soft)",
             color: "var(--blue)",
           },
           {
-            label: "Mistakes fixed",
+            label: t.mistakesFixed,
             value: String(mistakesFixedCount),
             bg: "var(--amber-bg)",
             color: "var(--amber)",

@@ -1,11 +1,11 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   generateOfflineTutorCoaching,
   KCSE_PAPER_SUBJECTS,
+  translateSubjectName,
   type KcsePaperCode,
 } from "@shule/shared";
 import { useShuleStore } from "@/lib/shule-store";
@@ -47,38 +47,29 @@ const SUBJECT_SUGGESTIONS: Record<
   ],
 };
 
-function TutorPageContent() {
-  const searchParams = useSearchParams();
-  const initialMode = searchParams.get("mode") === "kcse" ? "kcse_practical" : "general";
-  const initialPaperParam = searchParams.get("paper");
-  const initialPaper: KcsePaperCode =
-    initialPaperParam === "231/3" || initialPaperParam === "232/3" || initialPaperParam === "233/3"
-      ? initialPaperParam
-      : "233/3";
-  const initialSubjectParam = searchParams.get("subject");
-  const initialPrompt = searchParams.get("prompt") || "";
-
-  const defaultSubject: TutorSubject =
-    initialSubjectParam === "Chemistry" || initialPaper === "233/3" && initialMode === "kcse_practical"
-      ? "Chemistry"
-      : initialSubjectParam === "Physics" || initialPaper === "232/3" && initialMode === "kcse_practical"
-        ? "Physics"
-        : initialMode === "kcse_practical"
-          ? "KCSE Paper 3"
-          : "Biology";
-
-  const { activeAccount, isOnline } = useShuleStore();
-  const [subject, setSubject] = useState<TutorSubject>(defaultSubject);
+export default function TutorPage() {
+  const { activeAccount, isOnline, language, t } = useShuleStore();
+  const [tutorMode, setTutorMode] = useState<"general" | "kcse_practical">("general");
+  const [kcsePaper, setKcsePaper] = useState<KcsePaperCode>("233/3");
+  const [subject, setSubject] = useState<TutorSubject>("Biology");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState<string>("");
   const [busy, setBusy] = useState<boolean>(false);
   const [showResources, setShowResources] = useState<boolean>(false);
+  const autoPromptSentRef = useRef<boolean>(false);
 
   const firstName = activeAccount.displayName.split(" ")[0] || "Amani";
 
-  async function sendMessage(textToSend: string) {
+  async function sendMessage(
+    textToSend: string,
+    overrideOpts?: { subject?: TutorSubject; mode?: "general" | "kcse_practical"; paper?: KcsePaperCode }
+  ) {
     const clean = textToSend.trim();
     if (!clean || busy) return;
+
+    const targetSubject = overrideOpts?.subject ?? subject;
+    const targetMode = overrideOpts?.mode ?? tutorMode;
+    const targetPaperBase = overrideOpts?.paper ?? kcsePaper;
 
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -90,21 +81,22 @@ function TutorPageContent() {
     setBusy(true);
 
     const paperCode: KcsePaperCode | "" =
-      subject === "Chemistry"
+      targetSubject === "Chemistry"
         ? "233/3"
-        : subject === "Physics"
+        : targetSubject === "Physics"
           ? "232/3"
-          : subject === "Biology"
+          : targetSubject === "Biology"
             ? "231/3"
-            : initialPaper;
+            : targetPaperBase;
 
     const runLocal = () => {
       const answer = generateOfflineTutorCoaching({
         question: clean,
-        subject: subject === "KCSE Paper 3" ? KCSE_PAPER_SUBJECTS[initialPaper] : subject,
+        subject: targetSubject === "KCSE Paper 3" ? KCSE_PAPER_SUBJECTS[targetPaperBase] : targetSubject,
         curriculum: activeAccount.curriculum,
-        mode: subject === "KCSE Paper 3" || initialMode === "kcse_practical" ? "kcse_practical" : "general",
+        mode: targetSubject === "KCSE Paper 3" || targetMode === "kcse_practical" ? "kcse_practical" : "general",
         paperCode,
+        language,
       });
       setMessages((prev) => [
         ...prev,
@@ -124,10 +116,11 @@ function TutorPageContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: clean,
-          subject: subject === "KCSE Paper 3" ? KCSE_PAPER_SUBJECTS[initialPaper] : subject,
+          subject: targetSubject === "KCSE Paper 3" ? KCSE_PAPER_SUBJECTS[targetPaperBase] : targetSubject,
           curriculum: activeAccount.curriculum,
-          mode: subject === "KCSE Paper 3" || initialMode === "kcse_practical" ? "kcse_practical" : "general",
+          mode: targetSubject === "KCSE Paper 3" || targetMode === "kcse_practical" ? "kcse_practical" : "general",
           paperCode: paperCode || undefined,
+          language,
         }),
       });
       const data = await res.json();
@@ -152,13 +145,55 @@ function TutorPageContent() {
   }
 
   useEffect(() => {
-    if (initialPrompt && messages.length === 0) {
-      void sendMessage(initialPrompt);
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode") === "kcse" ? "kcse_practical" : "general";
+    const paperParam = params.get("paper");
+    const paper: KcsePaperCode =
+      paperParam === "231/3" || paperParam === "232/3" || paperParam === "233/3"
+        ? paperParam
+        : "233/3";
+    const subjectParam = params.get("subject");
+    const promptParam = params.get("prompt") || "";
+
+    const resolvedSubject: TutorSubject =
+      subjectParam === "Chemistry" || (paper === "233/3" && mode === "kcse_practical")
+        ? "Chemistry"
+        : subjectParam === "Physics" || (paper === "232/3" && mode === "kcse_practical")
+          ? "Physics"
+          : mode === "kcse_practical"
+            ? "KCSE Paper 3"
+            : "Biology";
+
+    setTutorMode(mode);
+    setKcsePaper(paper);
+    setSubject(resolvedSubject);
+
+    if (promptParam && !autoPromptSentRef.current) {
+      autoPromptSentRef.current = true;
+      void sendMessage(promptParam, { subject: resolvedSubject, mode, paper });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialPrompt]);
+  }, []);
 
-  const titleLabel = subject === "KCSE Paper 3" ? "KCSE Paper 3 tutor" : `${subject} tutor`;
+  const localizedSubject = translateSubjectName(subject, language);
+  const titleLabel =
+    subject === "KCSE Paper 3"
+      ? t.kcseTutorLabel
+      : language === "en"
+        ? `${localizedSubject} ${t.tutorSuffix}`
+        : `${t.tutorSuffix} · ${localizedSubject}`;
+
+  const localizedSuggestions =
+    subject === "Biology"
+      ? [
+          { tag: t.tagExplain, bg: "#e6f4ee", color: "#136d47", prompt: t.promptExplainBio },
+          { tag: t.tagPractise, bg: "#f1f1ec", color: "#525852", prompt: t.promptThreeQuestions },
+          { tag: t.tagRevise, bg: "#fef3e1", color: "#b86b11", prompt: t.promptWrongLastTime },
+        ]
+      : SUBJECT_SUGGESTIONS[subject].map((item) => ({
+          ...item,
+          tag: item.tag === "EXPLAIN" ? t.tagExplain : item.tag === "PRACTISE" ? t.tagPractise : t.tagRevise,
+        }));
 
   return (
     <div
@@ -231,10 +266,10 @@ function TutorPageContent() {
               color: "var(--muted)",
             }}
           >
-            <option value="Biology">Biology</option>
-            <option value="Chemistry">Chemistry</option>
-            <option value="Physics">Physics</option>
-            <option value="KCSE Paper 3">KCSE Paper 3</option>
+            <option value="Biology">{t.biology}</option>
+            <option value="Chemistry">{t.chemistry}</option>
+            <option value="Physics">{t.physics}</option>
+            <option value="KCSE Paper 3">{t.tabKcsePaper3}</option>
           </select>
 
           <button
@@ -264,14 +299,14 @@ function TutorPageContent() {
         {messages.length === 0 ? (
           <div>
             <h1 style={{ fontSize: "1.65rem", fontWeight: 800, color: "var(--ink)" }}>
-              Good evening, {firstName}.
+              {t.goodEvening}, {firstName}.
             </h1>
             <p style={{ margin: "6px 0 22px", fontSize: "0.92rem", color: "var(--muted)" }}>
-              What are we working on in {subject} today?
+              {t.tutorWorkingOn} {localizedSubject} {t.today}
             </p>
 
             <div style={{ display: "grid", gap: 10 }}>
-              {SUBJECT_SUGGESTIONS[subject].map((item) => (
+              {localizedSuggestions.map((item) => (
                 <button
                   key={item.prompt}
                   type="button"
@@ -363,7 +398,7 @@ function TutorPageContent() {
                     }}
                   >
                     <Bot size={14} />
-                    <span>TUTOR</span>
+                    <span>{t.tutorRoleLabel}</span>
                   </div>
                   <div
                     style={{
@@ -379,7 +414,7 @@ function TutorPageContent() {
               )
             )}
             {busy && (
-              <div style={{ color: "var(--muted)", fontSize: "0.86rem" }}>Thinking...</div>
+              <div style={{ color: "var(--muted)", fontSize: "0.86rem" }}>{t.thinking}</div>
             )}
           </div>
         )}
@@ -413,7 +448,7 @@ function TutorPageContent() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={`Ask your ${subject} tutor...`}
+            placeholder={`${t.askYourPrefix} ${localizedSubject} ${t.tutorPlaceholderSuffix}`}
             style={{
               flex: 1,
               border: 0,
@@ -453,23 +488,9 @@ function TutorPageContent() {
             marginTop: 7,
           }}
         >
-          The tutor can make mistakes. Check important answers with your teacher.
+          {t.tutorDisclaimer}
         </div>
       </div>
     </div>
-  );
-}
-
-export default function TutorPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="student-home-wrap">
-          <p className="muted">Loading tutor...</p>
-        </div>
-      }
-    >
-      <TutorPageContent />
-    </Suspense>
   );
 }

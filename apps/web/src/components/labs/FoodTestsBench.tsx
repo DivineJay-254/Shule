@@ -7,6 +7,7 @@ import {
   type LabAction,
   type LabBenchState,
 } from "@shule/shared";
+import { useShuleStore } from "@/lib/shule-store";
 
 type Props = {
   state: LabBenchState;
@@ -20,6 +21,7 @@ export default function FoodTestsBench({
   dispatch,
   onRecordTrial,
 }: Props) {
+  const { t } = useShuleStore();
   const sample = state.foodSample || FOOD_TEST_SAMPLES[0];
   const reagent = state.foodReagent || FOOD_TEST_REAGENTS[0].name;
   const tubeColor = state.foodTubeColor || "#1e2440";
@@ -50,7 +52,7 @@ export default function FoodTestsBench({
               fontWeight: 700,
             }}
           >
-            Test tubes
+            {t.testTubes}
           </span>
         </div>
 
@@ -133,7 +135,7 @@ export default function FoodTestsBench({
               marginBottom: 8,
             }}
           >
-            Test the samples
+            {t.testTheSamples}
           </span>
           <p style={{ margin: 0, fontSize: "0.88rem", lineHeight: 1.5, color: "var(--ink)" }}>
             Test foods for starch, reducing sugar, protein and fat. Water is the control.

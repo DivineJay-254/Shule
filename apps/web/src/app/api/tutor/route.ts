@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateOfflineTutorCoaching, type KcsePaperCode } from "@shule/shared";
+import { generateOfflineTutorCoaching, type KcsePaperCode, type ShuleLanguage } from "@shule/shared";
 
 export async function POST(request: Request) {
   try {
@@ -23,6 +23,8 @@ export async function POST(request: Request) {
       typeof body.scenarioTitle === "string" ? body.scenarioTitle.trim() : "";
     const subject = typeof body.subject === "string" ? body.subject : "Science";
     const curriculum = typeof body.curriculum === "string" ? body.curriculum : "8-4-4";
+    const language: ShuleLanguage =
+      body.language === "sw" || body.language === "ar" ? body.language : "en";
 
     const offlineFallback = () =>
       generateOfflineTutorCoaching({
@@ -33,6 +35,7 @@ export async function POST(request: Request) {
         paperCode,
         practicalSkill,
         scenarioTitle,
+        language,
       });
 
     const endpoint = process.env.AI_PROVIDER_URL;
@@ -45,8 +48,15 @@ export async function POST(request: Request) {
       });
     }
 
+    const languageInstruction =
+      language === "sw"
+        ? " Respond clearly in Kiswahili while keeping standard SI symbols and KCSE codes."
+        : language === "ar"
+          ? " Respond clearly in Modern Standard Arabic while keeping standard SI symbols and KCSE codes."
+          : "";
+
     const basePrompt =
-      "You are Shule, a patient educational science tutor for Kenyan primary and secondary learners following KICD CBC/CBE (Integrated Science & Senior STEM) and KNEC 8-4-4 (KCSE Biology 231, Physics 232, Chemistry 233). Use standard SI units (cm3, mol/dm3 or mol/L, °C, V, A, Ω, g), explain concepts clearly with relatable Kenyan examples where helpful, and ask guiding questions instead of simply giving answers. Never provide dangerous experiment instructions. You are not an official KNEC or KICD examiner; no external official syllabus PDFs are attached in this environment, so remind learners to confirm exam-specific marking schemes with their teacher.";
+      `You are Shule, a patient educational science tutor for Kenyan primary and secondary learners following KICD CBC/CBE (Integrated Science & Senior STEM) and KNEC 8-4-4 (KCSE Biology 231, Physics 232, Chemistry 233). Use standard SI units (cm3, mol/dm3 or mol/L, °C, V, A, Ω, g), explain concepts clearly with relatable Kenyan examples where helpful, and ask guiding questions instead of simply giving answers. Never provide dangerous experiment instructions. You are not an official KNEC or KICD examiner; no external official syllabus PDFs are attached in this environment, so remind learners to confirm exam-specific marking schemes with their teacher.${languageInstruction}`;
 
     const kcsePracticalAddendum =
       mode === "kcse_practical"

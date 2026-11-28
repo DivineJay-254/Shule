@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import type { ExperimentDiscipline } from "@shule/shared";
+import { translateSubjectName, type ExperimentDiscipline } from "@shule/shared";
 import { useShuleStore } from "@/lib/shule-store";
 import { CheckCircle2 } from "lucide-react";
 
@@ -76,7 +76,7 @@ const questions: Array<{
 ];
 
 export default function QuizPage() {
-  const { activeAccount, recordQuizResult } = useShuleStore();
+  const { activeAccount, language, t, recordQuizResult } = useShuleStore();
   const [answers, setAnswers] = useState<number[]>([]);
   const [submitted, setSubmitted] = useState(false);
 
@@ -127,11 +127,11 @@ export default function QuizPage() {
   return (
     <main className="student-home-wrap">
       <div className="meta-line" style={{ marginBottom: 6 }}>
-        <span>Assessments · Marked instantly by Shule</span>
+        <span>{t.quizKicker}</span>
         <span>·</span>
         <span className="mono">{activeAccount.xp} XP</span>
       </div>
-      <h1>Food tests quiz &amp; practical checks</h1>
+      <h1>{t.quizTitle}</h1>
       <p className="muted" style={{ margin: "6px 0 18px", fontSize: "0.9rem" }}>
         Assigned by Ridgeview High (S.2 East). Wrong answers go straight to your Mistake Bank for revision.
       </p>
@@ -140,7 +140,7 @@ export default function QuizPage() {
         {questions.map((q, i) => (
           <section className="surface" key={q.q} style={{ padding: 16 }}>
             <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "var(--emerald)", marginBottom: 4 }}>
-              {q.subject.toUpperCase()}
+              {translateSubjectName(q.subject, language).toUpperCase()}
             </div>
             <h3 style={{ marginBottom: 10 }}>
               {i + 1}. {q.q}
@@ -192,7 +192,7 @@ export default function QuizPage() {
           disabled={answers.filter((a) => typeof a === "number").length !== questions.length}
           onClick={handleSubmit}
         >
-          Submit quiz
+          {t.submitQuiz}
         </button>
       ) : (
         <div className="surface" style={{ display: "grid", gap: 12 }}>
@@ -200,17 +200,17 @@ export default function QuizPage() {
             <CheckCircle2 size={22} color="#136d47" />
             <div>
               <h2 style={{ margin: 0 }}>
-                Quiz done · <span className="mono">{percent}%</span> (+{score * 20} XP)
+                {t.quizDone} · <span className="mono">{percent}%</span> (+{score * 20} XP)
               </h2>
               <div style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
-                Marked instantly · sent to school &amp; parent report
+                {t.markedInstantlySchool}
               </div>
             </div>
           </div>
 
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Link href="/" className="btn btn-primary btn-sm">
-              Back to Home
+              {t.backToHome}
             </Link>
             <button
               type="button"
@@ -220,7 +220,7 @@ export default function QuizPage() {
                 setSubmitted(false);
               }}
             >
-              Try again
+              {t.tryAgain}
             </button>
           </div>
         </div>

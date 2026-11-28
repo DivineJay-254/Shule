@@ -8,6 +8,7 @@ import {
   DEMO_ACCOUNTS,
   evaluateNewBadges,
   EXPERIMENTS_CATALOG,
+  getShuleTranslations,
   INITIAL_FLASHCARDS,
   INITIAL_MISTAKE_BANK,
   SEED_ASSIGNMENTS,
@@ -18,6 +19,8 @@ import {
   type OfflineQueueItem,
   type PracticalAssignment,
   type ReasoningGapSummary,
+  type ShuleDictionary,
+  type ShuleLanguage,
   type UserAccount,
 } from "@shule/shared";
 import { supabase } from "@/lib/supabase";
@@ -39,6 +42,9 @@ type ShuleContextValue = {
   toggleLowDataMode: () => void;
   reducedMotion: boolean;
   toggleReducedMotion: () => void;
+  language: ShuleLanguage;
+  setLanguage: (lang: ShuleLanguage) => void;
+  t: ShuleDictionary;
   switchAccount: (accountId: string) => void;
   createStudentAccount: (name: string, curriculum: "CBC" | "8-4-4", gradeLabel: string) => void;
   resetActiveAccountProgress: () => void;
@@ -92,6 +98,7 @@ export function ShuleStoreProvider({ children }: { children: React.ReactNode }) 
   const [simulatedOffline, setSimulatedOffline] = useState<boolean>(false);
   const [lowDataMode, setLowDataMode] = useState<boolean>(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [language, setLanguageState] = useState<ShuleLanguage>("en");
   const [assignments, setAssignments] = useState<PracticalAssignment[]>(SEED_ASSIGNMENTS);
   const [mistakeBank, setMistakeBank] = useState<MistakeItem[]>(INITIAL_MISTAKE_BANK);
   const [flashcards, setFlashcards] = useState<FlashcardItem[]>(INITIAL_FLASHCARDS);
@@ -125,11 +132,15 @@ export function ShuleStoreProvider({ children }: { children: React.ReactNode }) 
           reducedMotion?: boolean;
           simulatedOffline?: boolean;
           teacherQuizSent?: boolean;
+          language?: ShuleLanguage;
         };
         if (typeof p.lowDataMode === "boolean") setLowDataMode(p.lowDataMode);
         if (typeof p.reducedMotion === "boolean") setReducedMotion(p.reducedMotion);
         if (typeof p.simulatedOffline === "boolean") setSimulatedOffline(p.simulatedOffline);
         if (typeof p.teacherQuizSent === "boolean") setTeacherQuizSent(p.teacherQuizSent);
+        if (p.language === "en" || p.language === "sw" || p.language === "ar") {
+          setLanguageState(p.language);
+        }
       } else if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
         setReducedMotion(true);
       }
@@ -168,7 +179,7 @@ export function ShuleStoreProvider({ children }: { children: React.ReactNode }) 
       localStorage.setItem(STORAGE_ACTIVE_KEY, activeId);
       localStorage.setItem(
         STORAGE_PREFS_KEY,
-        JSON.stringify({ lowDataMode, reducedMotion, simulatedOffline, teacherQuizSent })
+        JSON.stringify({ lowDataMode, reducedMotion, simulatedOffline, teacherQuizSent, language })
       );
       localStorage.setItem(STORAGE_ASSIGNMENTS_KEY, JSON.stringify(assignments));
       localStorage.setItem(STORAGE_MISTAKES_KEY, JSON.stringify(mistakeBank));
@@ -183,11 +194,18 @@ export function ShuleStoreProvider({ children }: { children: React.ReactNode }) 
     reducedMotion,
     simulatedOffline,
     teacherQuizSent,
+    language,
     assignments,
     mistakeBank,
     flashcards,
     hydrated,
   ]);
+
+  useEffect(() => {
+    if (!hydrated || typeof document === "undefined") return;
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+  }, [language, hydrated]);
 
   const isOnline = browserOnline && !simulatedOffline;
 
@@ -199,7 +217,9 @@ export function ShuleStoreProvider({ children }: { children: React.ReactNode }) 
   const toggleSimulatedOffline = useCallback(() => setSimulatedOffline((v) => !v), []);
   const toggleLowDataMode = useCallback(() => setLowDataMode((v) => !v), []);
   const toggleReducedMotion = useCallback(() => setReducedMotion((v) => !v), []);
+  const setLanguage = useCallback((lang: ShuleLanguage) => setLanguageState(lang), []);
   const switchAccount = useCallback((accountId: string) => setActiveId(accountId), []);
+  const t = useMemo(() => getShuleTranslations(language), [language]);
 
   const createStudentAccount = useCallback(
     (name: string, curriculum: "CBC" | "8-4-4", gradeLabel: string) => {
@@ -475,6 +495,9 @@ export function ShuleStoreProvider({ children }: { children: React.ReactNode }) 
     toggleLowDataMode,
     reducedMotion,
     toggleReducedMotion,
+    language,
+    setLanguage,
+    t,
     switchAccount,
     createStudentAccount,
     resetActiveAccountProgress,

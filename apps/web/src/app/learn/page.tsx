@@ -6,6 +6,7 @@ import {
   EXPERIMENTS_CATALOG,
   KCSE_PAST_PRACTICALS,
   KCSE_SKILL_LABELS,
+  translateSubjectName,
   type ExperimentDiscipline,
   type KcsePaperCode,
   type KcsePracticalSkill,
@@ -15,7 +16,7 @@ import { useShuleStore } from "@/lib/shule-store";
 import KcsePastPapersSection from "@/components/KcsePastPapersSection";
 
 export default function LearnPage() {
-  const { activeAccount } = useShuleStore();
+  const { activeAccount, language, t } = useShuleStore();
   const [mode, setMode] = useState<"curriculum" | "kcse">("curriculum");
   const [pathway, setPathway] = useState<"All" | "CBC" | "8-4-4">("All");
   const [kcseSubject, setKcseSubject] = useState<"All" | ExperimentDiscipline>("All");
@@ -55,15 +56,15 @@ export default function LearnPage() {
       >
         <div>
           <div className="meta-line" style={{ marginBottom: 6 }}>
-            <span>Library</span>
+            <span>{t.libraryKicker}</span>
             <span>·</span>
             <span>KICD CBC &amp; KNEC 8-4-4 (KCSE)</span>
             <span>·</span>
             <span>{activeAccount.curriculum}</span>
           </div>
-          <h1>Biology, Chemistry &amp; Physics</h1>
+          <h1>{t.libraryHeadline}</h1>
           <p className="muted" style={{ margin: "6px 0 0" }}>
-            Nutrition in plants, food tests, magnetism, and KCSE Paper 3 practical preparation.
+            {t.librarySub}
           </p>
         </div>
 
@@ -73,14 +74,14 @@ export default function LearnPage() {
             className={mode === "curriculum" ? "active" : ""}
             onClick={() => setMode("curriculum")}
           >
-            CBC &amp; 8-4-4 Strands
+            {t.cbcStrandsTab}
           </button>
           <button
             type="button"
             className={mode === "kcse" ? "active" : ""}
             onClick={() => setMode("kcse")}
           >
-            KCSE Past Practicals
+            {t.kcsePracticalsTab}
           </button>
         </div>
       </div>
@@ -239,7 +240,7 @@ export default function LearnPage() {
                     className={kcseSubject === sub ? "active" : ""}
                     onClick={() => setKcseSubject(sub)}
                   >
-                    {sub}
+                    {sub === "All" ? sub : translateSubjectName(sub, language)}
                   </button>
                 ))}
               </div>

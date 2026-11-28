@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { SHULE_LANGUAGES, type ShuleLanguage } from "@shule/shared";
 import { useShuleStore } from "@/lib/shule-store";
-import { RefreshCw, Star, Users, Wifi, WifiOff } from "lucide-react";
+import { Globe, RefreshCw, Star, Users, Wifi, WifiOff } from "lucide-react";
 
 export default function ProfilePage() {
   const {
@@ -16,6 +17,9 @@ export default function ProfilePage() {
     toggleLowDataMode,
     reducedMotion,
     toggleReducedMotion,
+    language,
+    setLanguage,
+    t,
     switchAccount,
     createStudentAccount,
     resetActiveAccountProgress,
@@ -66,21 +70,62 @@ export default function ProfilePage() {
       {/* Role Shortcuts */}
       <div className="grid-2" style={{ marginBottom: 16 }}>
         <Link href="/teacher" className="surface" style={{ padding: 14, display: "grid", gap: 4 }}>
-          <strong style={{ color: "var(--emerald)" }}>Ridgeview High Portal →</strong>
-          <span className="muted" style={{ fontSize: "0.78rem" }}>Teacher quizzes, labs &amp; insights</span>
+          <strong style={{ color: "var(--emerald)" }}>{t.teacherPortalLink}</strong>
+          <span className="muted" style={{ fontSize: "0.78rem" }}>{t.teacherPortalSub}</span>
         </Link>
         <Link href="/parent" className="surface" style={{ padding: 14, display: "grid", gap: 4 }}>
-          <strong style={{ color: "var(--emerald)" }}>Parent View →</strong>
-          <span className="muted" style={{ fontSize: "0.78rem" }}>Weekly summary &amp; alerts</span>
+          <strong style={{ color: "var(--emerald)" }}>{t.parentViewLink}</strong>
+          <span className="muted" style={{ fontSize: "0.78rem" }}>{t.parentViewSub}</span>
         </Link>
       </div>
+
+      {/* Language Selector */}
+      <section className="surface" style={{ marginBottom: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Globe size={16} color="#136d47" />
+            <label htmlFor="profile-language-select" style={{ fontWeight: 700, fontSize: "0.98rem" }}>
+              {t.languageTitle}
+            </label>
+          </div>
+          <span className="mono" style={{ fontSize: "0.74rem", color: "var(--muted)" }}>
+            {(SHULE_LANGUAGES.find((l) => l.code === language)?.dir ?? "ltr").toUpperCase()}
+          </span>
+        </div>
+        <select
+          id="profile-language-select"
+          aria-label={t.languageTitle}
+          className="field"
+          value={language}
+          onChange={(e) => setLanguage(e.target.value as ShuleLanguage)}
+          style={{ marginBottom: 10 }}
+        >
+          {SHULE_LANGUAGES.map((lang) => (
+            <option key={lang.code} value={lang.code}>
+              {lang.nativeName} ({lang.name})
+            </option>
+          ))}
+        </select>
+        <div className="segmented" style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+          {SHULE_LANGUAGES.map((lang) => (
+            <button
+              key={lang.code}
+              type="button"
+              className={language === lang.code ? "active" : ""}
+              onClick={() => setLanguage(lang.code)}
+            >
+              {lang.nativeName}
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* Offline & Low-Data */}
       <section className="surface" style={{ marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: "0.9rem" }}>
             {isOnline ? <Wifi size={16} color="#136d47" /> : <WifiOff size={16} color="#b86b11" />}
-            <span>{isOnline ? "Online" : "Offline"} · {activeAccount.offlineQueue.length} queued</span>
+            <span>{isOnline ? t.onlineLabel : t.offlineModeLabel} · {activeAccount.offlineQueue.length}</span>
           </div>
           <button
             type="button"
@@ -89,7 +134,7 @@ export default function ProfilePage() {
             onClick={handleSync}
           >
             <RefreshCw size={14} />
-            <span>Sync</span>
+            <span>{t.syncNow}</span>
           </button>
         </div>
         {syncMsg && <p style={{ fontSize: "0.82rem", color: "var(--emerald)", margin: "0 0 10px" }}>{syncMsg}</p>}
@@ -99,14 +144,14 @@ export default function ProfilePage() {
             className={`btn btn-sm ${lowDataMode ? "btn-primary" : "btn-secondary"}`}
             onClick={toggleLowDataMode}
           >
-            {lowDataMode ? "Low-data: ON" : "Low-data: OFF"}
+            {lowDataMode ? t.lowDataOn : t.lowDataOff}
           </button>
           <button
             type="button"
             className={`btn btn-sm ${reducedMotion ? "btn-primary" : "btn-secondary"}`}
             onClick={toggleReducedMotion}
           >
-            {reducedMotion ? "Reduced motion: ON" : "Reduced motion: OFF"}
+            {reducedMotion ? t.reducedMotionOn : t.reducedMotionOff}
           </button>
           <button
             type="button"
@@ -122,7 +167,7 @@ export default function ProfilePage() {
       <section className="surface" style={{ marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
           <Users size={16} color="#136d47" />
-          <h3>Switch account or role</h3>
+          <h3>{t.switchAccountTitle}</h3>
         </div>
         <div style={{ display: "grid", gap: 8 }}>
           {accounts.map((acc) => {
@@ -174,7 +219,7 @@ export default function ProfilePage() {
         className="surface"
         style={{ marginBottom: 16, display: "grid", gap: 10 }}
       >
-        <h3>Create fresh student account (0 XP)</h3>
+        <h3>{t.createFreshTitle}</h3>
         <input
           className="field"
           value={newName}
@@ -201,13 +246,13 @@ export default function ProfilePage() {
           />
         </div>
         <button type="submit" className="btn btn-primary" disabled={!newName.trim()}>
-          Create 0 XP account
+          {t.createFreshBtn}
         </button>
       </form>
 
       {activeAccount.role === "student" && (
         <button type="button" className="btn btn-danger" onClick={resetActiveAccountProgress}>
-          Reset active account to 0 XP
+          {t.resetProgressBtn}
         </button>
       )}
     </main>

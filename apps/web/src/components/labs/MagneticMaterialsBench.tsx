@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { MAGNET_TRAY_OBJECTS, type LabAction, type LabBenchState } from "@shule/shared";
+import { useShuleStore } from "@/lib/shule-store";
 
 type Props = {
   state: LabBenchState;
@@ -15,6 +16,7 @@ export default function MagneticMaterialsBench({
   dispatch,
   onRecordTrial,
 }: Props) {
+  const { t } = useShuleStore();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [magnetPos, setMagnetPos] = useState<{ x: number; y: number }>({ x: 50, y: 26 });
   const [dragging, setDragging] = useState(false);
@@ -261,7 +263,7 @@ export default function MagneticMaterialsBench({
               marginBottom: 10,
             }}
           >
-            Physics
+            {t.physics}
           </span>
           <p style={{ margin: 0, fontSize: "0.9rem", lineHeight: 1.5, color: "var(--ink)" }}>
             Drag the magnet over each object on the tray. Magnetic ones jump up and stick to it; the others stay put. Test them all.
@@ -277,7 +279,7 @@ export default function MagneticMaterialsBench({
             dispatch({ type: "reset_magnet_tray" });
           }}
         >
-          Reset the bench
+          {t.resetBench}
         </button>
       </div>
     </div>

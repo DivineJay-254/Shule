@@ -5,8 +5,10 @@ import Link from "next/link";
 import {
   EXPERIMENTS_CATALOG,
   KCSE_PAST_PRACTICALS,
+  SHULE_LANGUAGES,
   TEACHER_QUIZ_SEED,
   type KcsePaperCode,
+  type ShuleLanguage,
 } from "@shule/shared";
 import { useShuleStore } from "@/lib/shule-store";
 import {
@@ -17,6 +19,7 @@ import {
   Check,
   CheckSquare,
   FlaskConical,
+  Globe,
   GraduationCap,
   Home,
   MessageSquare,
@@ -36,6 +39,9 @@ export default function TeacherPage() {
     teacherQuizSent,
     setTeacherQuizSent,
     lastQuizResult,
+    language,
+    setLanguage,
+    t,
   } = useShuleStore();
 
   const [tab, setTab] = useState<TeacherTab>("quizzes");
@@ -105,10 +111,10 @@ export default function TeacherPage() {
                   color: "var(--ink)",
                 }}
               >
-                Ridgeview High
+                {t.schoolName}
               </div>
               <div style={{ fontSize: "0.74rem", fontWeight: 600, color: "var(--emerald)" }}>
-                School system
+                {t.schoolSystem}
               </div>
             </div>
           </div>
@@ -116,12 +122,12 @@ export default function TeacherPage() {
           <nav aria-label="Teacher sections" style={{ display: "grid", gap: 4 }}>
             {(
               [
-                ["dashboard", "Dashboard", Home],
-                ["quizzes", "Quizzes", CheckSquare],
-                ["materials", "Materials", BookOpen],
-                ["labs", "Labs", FlaskConical],
-                ["insights", "Insights", BarChart2],
-                ["messages", "Messages", MessageSquare],
+                ["dashboard", t.teacherDashboard, Home],
+                ["quizzes", t.teacherQuizzes, CheckSquare],
+                ["materials", t.teacherMaterials, BookOpen],
+                ["labs", t.teacherLabs, FlaskConical],
+                ["insights", t.teacherInsights, BarChart2],
+                ["messages", t.teacherMessages, MessageSquare],
               ] as const
             ).map(([key, label, Icon]) => (
               <button
@@ -146,14 +152,44 @@ export default function TeacherPage() {
             fontSize: "0.8rem",
           }}
         >
+          <div style={{ padding: "0 4px 6px", display: "grid", gap: 6 }}>
+            <label
+              htmlFor="teacher-language-select"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                fontSize: "0.74rem",
+                fontWeight: 700,
+                color: "var(--muted)",
+              }}
+            >
+              <Globe size={13} color="#136d47" />
+              <span>{t.languageTitle}</span>
+            </label>
+            <select
+              id="teacher-language-select"
+              aria-label={t.languageTitle}
+              className="field"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as ShuleLanguage)}
+              style={{ padding: "7px 10px", fontSize: "0.8rem", fontWeight: 600 }}
+            >
+              {SHULE_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.nativeName} ({lang.name})
+                </option>
+              ))}
+            </select>
+          </div>
           <div style={{ color: "var(--muted)", padding: "0 8px" }}>
             Signed in: <strong style={{ color: "var(--ink)" }}>{activeAccount.displayName}</strong>
           </div>
           <Link href="/" className="teacher-nav-item" style={{ padding: "8px 10px", fontSize: "0.82rem" }}>
-            Student Home
+            {t.navLearning}
           </Link>
           <Link href="/parent" className="teacher-nav-item" style={{ padding: "8px 10px", fontSize: "0.82rem" }}>
-            Parent Report View
+            {t.parentViewTitle}
           </Link>
         </div>
       </aside>
@@ -206,14 +242,14 @@ export default function TeacherPage() {
                 }}
               >
                 {teacherQuizSent ? <Check size={16} /> : <ArrowUp size={16} />}
-                <span>{teacherQuizSent ? "Sent to S.2 East" : "Send to class"}</span>
+                <span>{teacherQuizSent ? t.sentToClass : t.sendToClass}</span>
               </button>
             </div>
 
             {/* 3 KPI Cards */}
             <div className="grid-3">
               <div className="surface" style={{ padding: "16px 18px" }}>
-                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>Done</div>
+                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{t.doneLabel}</div>
                 <div style={{ marginTop: 6, display: "flex", alignItems: "baseline", gap: 4 }}>
                   <span
                     className="mono"
@@ -228,7 +264,7 @@ export default function TeacherPage() {
               </div>
 
               <div className="surface" style={{ padding: "16px 18px" }}>
-                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>Class average</div>
+                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{t.classAvgLabel}</div>
                 <div
                   className="mono"
                   style={{
@@ -243,7 +279,7 @@ export default function TeacherPage() {
               </div>
 
               <div className="surface" style={{ padding: "16px 18px" }}>
-                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>Marked by</div>
+                <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{t.markedByLabel}</div>
                 <div
                   style={{
                     fontSize: "1.08rem",
@@ -251,11 +287,10 @@ export default function TeacherPage() {
                     color: "var(--emerald)",
                     marginTop: 8,
                     lineHeight: 1.25,
+                    whiteSpace: "pre-line",
                   }}
                 >
-                  Shule,
-                  <br />
-                  instantly
+                  {t.shuleInstantly}
                 </div>
               </div>
             </div>
@@ -263,7 +298,7 @@ export default function TeacherPage() {
             {/* Scores Histogram Card (Screenshots 7–9) */}
             <section className="surface" style={{ padding: "18px 20px", display: "grid", gap: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <h2 style={{ fontSize: "1.02rem" }}>Scores</h2>
+                <h2 style={{ fontSize: "1.02rem" }}>{t.scoresLabel}</h2>
                 <span className="mono" style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
                   0–100%
                 </span>
@@ -364,7 +399,7 @@ export default function TeacherPage() {
 
             <section className="surface" style={{ display: "grid", gap: 10 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                <h2 style={{ margin: 0 }}>Common Student Reasoning Gaps</h2>
+                <h2 style={{ margin: 0 }}>{t.commonGapsTitle}</h2>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
@@ -625,7 +660,7 @@ export default function TeacherPage() {
                           </td>
                           <td>
                             <span className={rep.synced ? "status-nominal" : "status-warning"} style={{ fontSize: "0.78rem", whiteSpace: "nowrap" }}>
-                              {rep.synced ? "● Synced" : "▲ Queued"}
+                              {rep.synced ? t.syncedBadge : t.queuedBadge}
                             </span>
                           </td>
                         </tr>

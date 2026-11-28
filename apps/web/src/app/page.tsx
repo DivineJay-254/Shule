@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { SHULE_LANGUAGES, type ShuleLanguage } from "@shule/shared";
 import { useShuleStore } from "@/lib/shule-store";
 import {
   AlertTriangle,
@@ -10,6 +11,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FlaskConical,
+  Globe,
   Layers,
   Leaf,
   Magnet,
@@ -31,6 +33,9 @@ export default function Home() {
     isOnline,
     syncOfflineQueue,
     lastSyncedLabel,
+    language,
+    setLanguage,
+    t,
     mistakeBank,
     toggleMistakeFixed,
     flashcards,
@@ -55,11 +60,11 @@ export default function Home() {
 
   async function handleSyncNow() {
     if (!isOnline) {
-      setSyncNotice("Offline — queued locally until connected");
+      setSyncNotice(t.offlineModeLabel);
       return;
     }
     const n = await syncOfflineQueue();
-    setSyncNotice(n > 0 ? `Synced ${n} queued item(s)` : "Synced just now");
+    setSyncNotice(n > 0 ? `${t.syncedJustNow} (${n})` : t.syncedJustNow);
   }
 
   const currentCard = flashcards[cardIndex] ?? flashcards[0];
@@ -102,10 +107,10 @@ export default function Home() {
             </span>
             <div>
               <div style={{ fontWeight: 700, fontSize: "0.9rem", color: "var(--ink)" }}>
-                Quiz done · {lastQuizResult.scorePercent}%
+                {t.quizDone} · {lastQuizResult.scorePercent}%
               </div>
               <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
-                Marked instantly · sent to school
+                {t.markedInstantlySchool}
               </div>
             </div>
           </Link>
@@ -155,7 +160,7 @@ export default function Home() {
             {getInitials(activeAccount.displayName)}
           </div>
           <div>
-            <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>Good evening</div>
+            <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>{t.goodEvening}</div>
             <div
               style={{
                 fontSize: "1.12rem",
@@ -170,23 +175,60 @@ export default function Home() {
           </div>
         </Link>
 
-        <Link
-          href="/profile"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 5,
-            background: "var(--amber-bg)",
-            color: "var(--amber)",
-            borderRadius: 999,
-            padding: "6px 12px",
-            fontSize: "0.84rem",
-            fontWeight: 700,
-          }}
-        >
-          <Star size={14} strokeWidth={2.2} />
-          <span>{activeAccount.xp.toLocaleString("en-US")}</span>
-        </Link>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              background: "var(--surface)",
+              border: "1px solid var(--line)",
+              borderRadius: 999,
+              padding: "4px 8px",
+            }}
+          >
+            <Globe size={13} color="#136d47" />
+            <select
+              id="home-language-select"
+              aria-label={t.languageTitle}
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as ShuleLanguage)}
+              style={{
+                border: 0,
+                background: "transparent",
+                fontSize: "0.76rem",
+                fontWeight: 700,
+                color: "var(--ink)",
+                cursor: "pointer",
+                outline: "none",
+              }}
+            >
+              {SHULE_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.nativeName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Link
+            href="/profile"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              background: "var(--amber-bg)",
+              color: "var(--amber)",
+              borderRadius: 999,
+              padding: "6px 12px",
+              fontSize: "0.84rem",
+              fontWeight: 700,
+            }}
+          >
+            <Star size={14} strokeWidth={2.2} />
+            <span>{activeAccount.xp.toLocaleString("en-US")}</span>
+          </Link>
+        </div>
       </header>
 
       {/* Emerald Hero Banner Card (Screenshot 1) */}
@@ -224,7 +266,7 @@ export default function Home() {
                 textTransform: "uppercase",
               }}
             >
-              CONTINUE WHERE YOU STOPPED
+              {t.continueStopped}
             </div>
             <div
               style={{
@@ -234,7 +276,7 @@ export default function Home() {
                 marginTop: 2,
               }}
             >
-              Biology · Nutrition in plants
+              {t.bioNutrition}
             </div>
           </div>
         </div>
@@ -267,7 +309,7 @@ export default function Home() {
           }}
         >
           <span style={{ fontSize: "0.8rem", color: "rgba(255,255,255,0.9)" }}>
-            {heroPercent}% read · Photosynthesis
+            {heroPercent}% {t.readPhotosynthesis}
           </span>
           <Link
             href="/labs?exp=bio-31"
@@ -280,7 +322,7 @@ export default function Home() {
               fontWeight: 700,
             }}
           >
-            Resume
+            {t.resume}
           </Link>
         </div>
       </section>
@@ -314,10 +356,10 @@ export default function Home() {
           </div>
           <div>
             <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--ink)" }}>
-              Ask the study help
+              {t.askStudyHelp}
             </div>
             <div style={{ fontSize: "0.76rem", color: "var(--muted)", marginTop: 2 }}>
-              Offline AI ready
+              {t.offlineAiReady}
             </div>
           </div>
         </Link>
@@ -349,10 +391,10 @@ export default function Home() {
           </div>
           <div>
             <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--ink)" }}>
-              Take a quiz
+              {t.takeQuiz}
             </div>
             <div style={{ fontSize: "0.76rem", color: "var(--muted)", marginTop: 2 }}>
-              2 waiting for you
+              {t.twoWaiting}
             </div>
           </div>
         </Link>
@@ -387,10 +429,10 @@ export default function Home() {
           </div>
           <div>
             <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--ink)" }}>
-              Mistake Bank
+              {t.mistakeBank}
             </div>
             <div style={{ fontSize: "0.76rem", color: "var(--muted)", marginTop: 2 }}>
-              {unfixedCount} to fix
+              {unfixedCount} {t.toFix}
             </div>
           </div>
         </button>
@@ -429,10 +471,10 @@ export default function Home() {
           </div>
           <div>
             <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--ink)" }}>
-              Flashcards
+              {t.flashcards}
             </div>
             <div style={{ fontSize: "0.76rem", color: "var(--muted)", marginTop: 2 }}>
-              {flashcardCount} saved
+              {flashcardCount} {t.saved}
             </div>
           </div>
         </button>
@@ -447,12 +489,12 @@ export default function Home() {
           marginBottom: 10,
         }}
       >
-        <h2 style={{ fontSize: "1.02rem", fontWeight: 700 }}>Virtual labs</h2>
+        <h2 style={{ fontSize: "1.02rem", fontWeight: 700 }}>{t.virtualLabs}</h2>
         <Link
           href="/labs"
           style={{ fontSize: "0.84rem", fontWeight: 700, color: "var(--emerald)" }}
         >
-          Lab library
+          {t.labLibrary}
         </Link>
       </div>
 
@@ -483,10 +525,10 @@ export default function Home() {
           </div>
           <div style={{ padding: "0 4px 4px" }}>
             <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--ink)" }}>
-              Food tests
+              {t.foodTests}
             </div>
             <div style={{ fontSize: "0.76rem", color: "var(--muted)", marginTop: 2 }}>
-              Biology · practical
+              {t.bioPractical}
             </div>
           </div>
         </Link>
@@ -517,10 +559,10 @@ export default function Home() {
           </div>
           <div style={{ padding: "0 4px 4px" }}>
             <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--ink)" }}>
-              Magnetic materials
+              {t.magneticMaterials}
             </div>
             <div style={{ fontSize: "0.76rem", color: "var(--muted)", marginTop: 2 }}>
-              Physics · practical
+              {t.physPractical}
             </div>
           </div>
         </Link>
@@ -535,33 +577,33 @@ export default function Home() {
           marginBottom: 10,
         }}
       >
-        <h2 style={{ fontSize: "1.02rem", fontWeight: 700 }}>Your subjects</h2>
+        <h2 style={{ fontSize: "1.02rem", fontWeight: 700 }}>{t.yourSubjects}</h2>
         <Link
           href="/learn"
           style={{ fontSize: "0.84rem", fontWeight: 700, color: "var(--emerald)" }}
         >
-          See all
+          {t.seeAll}
         </Link>
       </div>
 
       <section className="grid-3" style={{ marginBottom: 22 }}>
         {[
           {
-            name: "Biology",
+            name: t.biology,
             avg: bioAvg,
             color: "#136d47",
             icon: Leaf,
             href: "/learn?subject=Biology",
           },
           {
-            name: "Chemistry",
+            name: t.chemistry,
             avg: chemAvg,
             color: "#b91c1c",
             icon: FlaskConical,
             href: "/learn?subject=Chemistry",
           },
           {
-            name: "Physics",
+            name: t.physics,
             avg: physAvg,
             color: "#1d4ed8",
             icon: Atom,
@@ -617,7 +659,7 @@ export default function Home() {
                 />
               </div>
               <div style={{ fontSize: "0.74rem", color: "var(--muted)" }}>
-                {sub.avg}% average
+                {sub.avg}% {t.average}
               </div>
             </Link>
           );
@@ -629,10 +671,12 @@ export default function Home() {
         <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
           {syncNotice ||
             (!isOnline
-              ? `Offline · ${activeAccount.offlineQueue.length} queued`
+              ? `${t.offlineModeLabel} · ${activeAccount.offlineQueue.length}`
               : activeAccount.offlineQueue.length > 0
-                ? `${activeAccount.offlineQueue.length} item(s) waiting to sync`
-                : lastSyncedLabel)}
+                ? `${activeAccount.offlineQueue.length} ${t.queuedBadge}`
+                : lastSyncedLabel === "Synced just now"
+                  ? t.syncedJustNow
+                  : t.synced2HoursAgo)}
         </div>
         <button
           type="button"
@@ -647,7 +691,7 @@ export default function Home() {
             cursor: "pointer",
           }}
         >
-          Sync now
+          {t.syncNow}
         </button>
       </div>
 
